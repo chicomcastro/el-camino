@@ -88,6 +88,16 @@ test('sem barreiras WCAG AA nas telas principais', async ({ page }) => {
   await page.locator('.opt[data-i="1"]').click(); await act(page, 'verify').click(); await semBarreiras(page, 'erro');
 });
 
+test('sem barreiras no diálogo falado', async ({ page }) => {
+  await page.addInitScript(() => { window.webkitSpeechRecognition = class { start() {} }; });
+  await open(page, student({ talk: true }));
+  await act(page, 'goSituations').click();
+  await page.locator('[data-id="int2-m4-l1"]').click();
+  if (await act(page, 'teachDone').count()) await act(page, 'teachDone').click();
+  await act(page, 'talkHelp').click();
+  await semBarreiras(page, 'diálogo falado');
+});
+
 test('sem barreiras em cada tipo de exercício e nas cores de cada nível', async ({ page }) => {
   test.setTimeout(180_000);
   await open(page, student({ progress: 75 }));

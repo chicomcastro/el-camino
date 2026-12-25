@@ -686,3 +686,13 @@ a { touch-action: manipulation; }
 .voice .seg { margin-top: 6px; }
 .seg-btn { min-height: 40px; }
 .sheet-area { width: 100%; margin-top: 14px; padding: 12px; border: 2px solid var(--c-line-2); border-radius: 12px; font: 500 14px/1.5 var(--font); color: var(--c-ink); resize: vertical; }
+
+/* ---------- v2: diálogo falado ---------- */
+.talk-seg { width: 200px; margin: 0 auto 14px; }
+.talk { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.talk-idea { font-size: 14px; color: var(--c-ink-2); text-align: center; }
+.talk-idea b { display: block; margin-top: 3px; font-size: 17px; line-height: 1.35; color: var(--c-ink); }
+.talk .mic { width: 76px; height: 76px; margin-top: 0; }
+.talk .mic-label { text-align: center; }
+.talk .speak-skip { min-height: 44px; font-size: 14px; color: var(--c-ink-2); }
+.talk-help { width: 100%; }

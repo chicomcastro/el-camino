@@ -13,6 +13,6 @@ com squash, o PR seguinte entra em conflito.
 | 6 | Situações abertas e data da viagem | Pronta |
 | 7 | Uso offline | Pronta |
 | 8 | Meu testemunho | Pronta |
-| 9 | Diálogo falado | A fazer |
+| 9 | Diálogo falado | Pronta |
 | 10 | Espanhol do destino | A fazer |
 | 11 | Backup e turmas | A fazer |
