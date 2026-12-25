@@ -45,7 +45,7 @@ export function solve(page, exercises, opts = {}) {
     for (let n = o.from ?? 0; n < limit; n++) {
       const ex = exs[n]; const wrong = o.wrongAt === n;
       if (ex.type === 'grammar') { hit('[data-act="next"]'); continue; }
-      if (ex.type === 'speak') { hit('[data-act="speakSkip"], [data-act="speakSelfOk"]'); if (q('[data-act="next"]')) hit('[data-act="next"]'); continue; }
+      if (ex.type === 'speak') { hit('[data-act="speakSkip"]'); continue; }
       if (ex.type === 'match') {
         ex.pairs.forEach((_, i) => { hit(`[data-act="matchLeft"][data-i="${i}"]`); hit(`[data-act="matchRight"][data-i="${i}"]`); });
         hit('[data-act="next"]'); continue;
