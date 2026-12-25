@@ -82,6 +82,7 @@
       streak: 0,
       bestStreak: 0,        // maior ofensiva já feita (conquistas não se perdem)
       lastActive: null,     // 'YYYY-MM-DD'
+      session: null,        // lição interrompida: { id, ex, correct, skipped }
       srs: {},              // revisão espaçada: { exId: { box, due } }
     };
   }
@@ -104,7 +105,7 @@
       xpToday: S.xpToday, xpTodayDate: S.xpTodayDate, dailyDoneDate: S.dailyDoneDate,
       goalMetDate: S.goalMetDate,
       hearts: S.hearts, heartsTs: S.heartsTs, streak: S.streak, bestStreak: S.bestStreak, lastActive: S.lastActive,
-      srs: S.srs,
+      srs: S.srs, session: S.session,
     };
     try { localStorage.setItem(STORE_KEY, JSON.stringify(p)); } catch (e) {}
   }
@@ -396,7 +397,7 @@
 
         html += '<div class="node-wrap" style="transform:translateX(' + off + 'px);">';
         if (isCurrent) {
-          html += '<div class="node-start-tip" style="border-color:' + mod.color + ';color:' + mod.color + ';">COMEÇAR' +
+          html += '<div class="node-start-tip" style="border-color:' + mod.color + ';color:' + mod.color + ';">' + (savedAt(gi) ? 'CONTINUAR' : 'COMEÇAR') +
             '<span class="arrow" style="border-top-color:' + mod.color + ';"></span></div>';
         }
         // concluído e atual são clicáveis; concluído = refazer (revisão)
@@ -531,6 +532,46 @@
   }
 
   var SPEAKER_PATH = 'M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23M16.5,12C16.5,10.23 15.5,8.71 14,7.97V16C15.5,15.29 16.5,13.76 16.5,12M3,9V15H7L12,20V4L7,9H3Z';
+  // ---- Por que errei? ----
+  // Dicionário espanhol → português montado com o que o próprio currículo ensina.
+  var GLOSS = {};
+  function gloss(text) { return GLOSS[normPhrase(text)] || ''; }
+  function learn(es, pt) { var k = normPhrase(es); if (k && pt && !GLOSS[k]) GLOSS[k] = pt; }
+  TRAIL.forEach(function (t) {
+    (t.lesson.teach || []).forEach(function (w) { learn(w.es, w.pt); });
+    t.lesson.exercises.forEach(function (ex) {
+      if (ex.type === 'match') ex.pairs.forEach(function (p) { learn(p[0], p[1]); });
+      if (ex.type === 'speak') learn(ex.es, ex.pt);
+      if (ex.type === 'bank' && ex.bubblePt) learn(ex.solution.join(' '), ex.bubblePt);
+    });
+  });
+  (DATA.pocket || []).forEach(function (g) { g.items.forEach(function (i) { learn(i.es, i.pt); }); });
+
+  // Explica o erro em até duas frases: o que a resposta certa quer dizer e o que foi marcado.
+  function whyWrong(ex) {
+    var why = ex.why;
+    if (why) return why;
+    var out = [];
+    var opts = ex.type === 'dialog' ? ex.turns[S.dialogTurn].options : ex.options;
+    var right = ex.type === 'dialog' ? ex.turns[S.dialogTurn].correct : ex.correct;
+    if (ex.type === 'cloze' && ex.pt) out.push('A frase quer dizer “' + ex.pt + '”.');
+    else if (ex.type === 'bank' && ex.bubblePt) out.push('Quer dizer “' + ex.bubblePt + '”.');
+    else if (ex.type === 'listen' && gloss(ex.audioEs)) out.push('Quer dizer “' + gloss(ex.audioEs) + '”.');
+    else if (opts && gloss(opts[right])) out.push('Quer dizer “' + gloss(opts[right]) + '”.');
+    if (opts && S.selected != null && ex.type !== 'pic' && gloss(opts[S.selected])) {
+      out.push('Você marcou “' + opts[S.selected] + '”, que é “' + gloss(opts[S.selected]) + '”.');
+    }
+    return out.join(' ');
+  }
+
+  // Revisar nunca custa vida: errar faz parte de fixar.
+  function heartsAtStake() { return !(S.daily || S.review || S.replay); }
+  function loseHeart() {
+    if (!heartsAtStake()) return;
+    S.hearts = Math.max(0, S.hearts - 1);
+    if (S.hearts === HEARTS_MAX - 1) S.heartsTs = Date.now();
+  }
+
   // As alternativas estão em espanhol? (então cabe botão de ouvir cada uma)
   function optionsAreSpanish(ex) {
     if (ex.type === 'cloze' || ex.type === 'emoji') return true;
@@ -579,7 +620,9 @@
     var html = '<div class="lesson-head">' +
       '<button class="iconbtn" data-act="close">' + svg('M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z', 24, '#9CA5B8') + '</button>' +
       '<div class="progress"><i style="width:' + pct + '%;"></i></div>' +
-      '<div class="hearts" style="color:' + hc + ';">' + svg(IC.heart, 18, hc) + '<span>' + S.hearts + '</span></div>' +
+      (heartsAtStake()
+        ? '<div class="hearts" style="color:' + hc + ';">' + svg(IC.heart, 18, hc) + '<span>' + S.hearts + '</span></div>'
+        : '<div class="hearts free">Sem perder vidas</div>') +
       '</div>';
 
     var shakeCls = (S.checked && !S.lastOk) ? ' style="animation:camShake 0.4s;"' : '';
@@ -774,12 +817,13 @@
     if (S.checked) {
       var fg = S.lastOk ? '#0B8C21' : '#8E570B';
       var icon = S.lastOk ? IC.checkC : IC.alert;
-      var title = S.lastOk ? (isSpeak ? '¡Bien dicho!' : (isMatch ? '¡Perfecto!' : '¡Muito bem!')) : (isSpeak ? 'Continue praticando — imite o áudio' : 'Resposta correta');
+      var title = S.lastOk ? (isSpeak ? '¡Bien dicho!' : (isMatch ? '¡Perfecto!' : '¡Muy bien!')) : (isSpeak ? 'Continue praticando — imite o áudio' : (isDialog ? 'Quase! Veja uma boa resposta' : 'Quase! A resposta é'));
       html += '<div class="feedback" style="background:' + footerBg + ';">' +
         '<div class="ttl" style="color:' + fg + ';">' + svg(icon, 22, fg) + '<span>' + title + '</span></div>' +
-        (correctAnswer ? '<div class="msg" style="color:' + fg + ';">' + esc(correctAnswer) + '</div>' : '') + '</div>';
+        (correctAnswer ? '<div class="msg" style="color:' + fg + ';">' + esc(correctAnswer) + '</div>' : '') +
+        (!S.lastOk && !isSpeak && whyWrong(ex) ? '<div class="why">' + esc(whyWrong(ex)) + '</div>' : '') + '</div>';
       // barra de contagem do avanço automático (não no speak, que permite repetir)
-      if (!isSpeak) {
+      if (!isSpeak && S.lastOk) {
         html += '<div class="autobar" style="background:' + footerBg + ';"><i style="background:' + fg +
           ';animation-duration:' + autoAdvanceDelay() + 'ms;"></i></div>';
       }
@@ -856,7 +900,7 @@
       '</div></div>' +
       '<h1>¡Te quedaste sin vidas!</h1>' +
       '<div class="sub">' + (S.hearts > 0 ? 'Você já recuperou ' + S.hearts + (S.hearts === 1 ? ' vida.' : ' vidas.') + ' Pode continuar!'
-        : 'A próxima vida chega em cerca de ' + minutesToHeart() + ' min. Se preferir, recupere todas agora com gemas.') + '</div>' +
+        : 'A próxima vida chega em cerca de ' + minutesToHeart() + ' min. Ou ganhe ' + PRACTICE_HEARTS + ' agora, revisando o que você já viu.') + '</div>' +
       '<div class="hearts-row">';
     for (var i = 0; i < HEARTS_MAX; i++) html += svg(IC.heart, 26, i < S.hearts ? '#E73B4C' : '#E9EDF4');
     html += '</div></div>';
@@ -864,6 +908,7 @@
     var canAfford = S.gems >= REVIVE_COST;
     html += '<div class="actions">' +
       (S.hearts > 0 ? '<button class="btn-3d" data-act="livesGo" style="background:#1AC136;box-shadow:0 4px 0 #0B8C21;">CONTINUAR</button>' : '') +
+      (S.hearts > 0 ? '' : '<button class="btn-3d" data-act="practice" style="background:#1AC136;box-shadow:0 4px 0 #0B8C21;">REVISAR E GANHAR ' + PRACTICE_HEARTS + ' VIDAS</button>') +
       '<button class="btn-3d" ' + (canAfford ? 'data-act="revive"' : 'disabled') +
       ' style="background:' + (canAfford ? '#E73B4C' : '#E3E8F1') + ';color:' + (canAfford ? '#fff' : '#9CA5B8') +
       ';box-shadow:0 4px 0 ' + (canAfford ? '#C71C2D' : '#C2CADB') + ';display:flex;align-items:center;justify-content:center;gap:8px;">' +
@@ -1291,8 +1336,19 @@
     if (ex.type === 'mcq' || ex.type === 'cloze' || ex.type === 'pic' || ex.type === 'emoji') return shuffledIdx(ex.options.length);
     return null;
   }
+  // Guarda onde o aluno está, para sair (ou o celular fechar) sem perder a lição.
+  function saveSession(i) {
+    if (S.daily || S.review || S.replay || !TRAIL[S.cur]) return;
+    S.session = { id: TRAIL[S.cur].lesson.id, ex: i, correct: S.correct, skipped: S.skipped };
+    persist();
+  }
+  function savedAt(gi) { // exercício em que a lição parou (0 = do começo)
+    var s = S.session, l = TRAIL[gi] && TRAIL[gi].lesson;
+    return s && l && s.id === l.id && s.ex > 0 && s.ex < l.exercises.length ? s.ex : 0;
+  }
   function initEx(i) {
     var ex = S.activeExercises[i];
+    saveSession(i);
     Object.assign(S, { exIndex: i, selected: null, checked: false, lastOk: false, bank: buildBank(ex), answer: [], speakStatus: 'idle', speakHeard: '', speakHits: null, speakAcc: 0, speakAwarded: false, matchSelLeft: null, matchDone: [], matchOrderR: ex.type === 'match' ? shuffledIdx(ex.pairs.length) : null, optOrder: initOptOrder(ex), dialogTurn: 0, dialogAllOk: true, dialogPath: [] });
     render();
     if (ex.audioEs) speak(ex.audioEs);
@@ -1308,22 +1364,27 @@
   // Depois de recuperar vidas: abre a sessão guardada ou refaz o exercício em que parou.
   function goAfterLives() {
     var p = S.pending; S.pending = null;
-    if (p && p.kind === 'daily') startDaily();
-    else if (p && p.kind === 'review') startReview();
-    else if (p) startLesson(p.gi);
+    if (p) startLesson(p.gi);
     else { S.screen = 'lesson'; initEx(S.exIndex); }
   }
   function startLesson(gi) {
     // refazer (replay) = lição já concluída (gi < progresso): revisão,
     // não regride o progresso e rende XP reduzido.
     var replay = gi < S.progress;
-    if (blockedByHearts('lesson', gi)) return;
+    if (!replay && blockedByHearts('lesson', gi)) return;
     var lesson = TRAIL[gi].lesson;
     var exs = lesson.exercises;
     Object.assign(S, {
       cur: gi, daily: false, review: false, replay: replay, activeExercises: exs, correct: 0, skipped: 0, exIndex: 0,
       selected: null, checked: false, lastOk: false, bank: buildBank(exs[0]), answer: [], speakStatus: 'idle', speakHeard: '', speakHits: null, speakAcc: 0, speakAwarded: false, matchSelLeft: null, matchDone: [], matchOrderR: exs[0].type === 'match' ? shuffledIdx(exs[0].pairs.length) : null, optOrder: initOptOrder(exs[0]), dialogTurn: 0, dialogAllOk: true, dialogPath: [],
     });
+    var at = replay ? 0 : savedAt(gi);
+    if (at) {
+      S.correct = S.session.correct || 0; S.skipped = S.session.skipped || 0;
+      S.screen = 'lesson';
+      initEx(at);
+      return;
+    }
     // se a lição tem "aprenda", mostra a introdução antes dos exercícios
     if (lesson.teach && lesson.teach.length) { S.screen = 'teach'; render(); return; }
     S.screen = 'lesson';
@@ -1388,7 +1449,6 @@
     return picked;
   }
   function startDaily() {
-    if (blockedByHearts('daily')) return;
     var exs = buildDaily();
     if (!exs.length) { toast('Conclua uma lição para liberar o desafio'); return; }
     Object.assign(S, {
@@ -1420,10 +1480,18 @@
     ids.sort(function (a, b) { return S.srs[a].due - S.srs[b].due; });
     return ids;
   }
-  function startReview() {
-    if (blockedByHearts('review')) return;
-    var ids = srsDue().slice(0, 10);
+  // Revisão rápida: o que está vencido e, se faltar, o que já foi visto.
+  function practiceSet() {
+    var due = srsDue().slice(0, 10);
+    var ids = due.length ? due : Object.keys(S.srs).filter(function (id) { return EX_BY_ID[id]; });
     var exs = ids.map(function (id) { return EX_BY_ID[id]; });
+    if (!exs.length) exs = TRAIL[0].lesson.exercises.slice();
+    exs = exs.filter(function (ex) { return ex.type !== 'grammar'; });
+    if (due.length) return exs;
+    return shuffledIdx(exs.length).slice(0, 5).map(function (i) { return exs[i]; });
+  }
+  function startReview(practice) {
+    var exs = practice ? practiceSet() : srsDue().slice(0, 10).map(function (id) { return EX_BY_ID[id]; });
     if (!exs.length) { toast('Nada para revisar agora 🙌'); return; }
     Object.assign(S, {
       screen: 'lesson', cur: -2, daily: false, review: true, replay: false, activeExercises: exs, correct: 0, skipped: 0, exIndex: 0,
@@ -1444,7 +1512,7 @@
       ok = accept.indexOf(S.selected) >= 0;
       S.checked = true; S.lastOk = ok;
       if (ok) SFX.correct();
-      else { S.hearts = Math.max(0, S.hearts - 1); if (S.hearts === HEARTS_MAX - 1) S.heartsTs = Date.now(); SFX.wrong(); S.dialogAllOk = false; }
+      else { loseHeart(); SFX.wrong(); S.dialogAllOk = false; }
       persist(); render(); scheduleAutoAdvance();
       return;
     }
@@ -1453,18 +1521,19 @@
     S.checked = true;
     S.lastOk = ok;
     if (ok) { S.correct += 1; SFX.correct(); }
-    else { S.hearts = Math.max(0, S.hearts - 1); if (S.hearts === HEARTS_MAX - 1) S.heartsTs = Date.now(); SFX.wrong(); }
+    else { loseHeart(); SFX.wrong(); }
     srsRecord(EX_ID_OF.get(ex), ok); // agenda a revisão espaçada deste item
     persist();
     render();
     scheduleAutoAdvance();
   }
-  // Avança sozinho após o feedback (mais tempo quando erra, p/ ler a correta).
+  // Avança sozinho só quando acerta. No erro, o aluno lê no tempo dele e toca em CONTINUAR.
   var _advanceTimer = null;
   function clearAutoAdvance() { if (_advanceTimer) { clearTimeout(_advanceTimer); _advanceTimer = null; } }
-  function autoAdvanceDelay() { return S.lastOk ? 1300 : 2800; }
+  function autoAdvanceDelay() { return 1500; }
   function scheduleAutoAdvance() {
     clearAutoAdvance();
+    if (!S.lastOk) return;
     _advanceTimer = setTimeout(function () {
       _advanceTimer = null;
       if (S.screen === 'lesson' && S.checked) next();
@@ -1491,7 +1560,7 @@
       srsRecord(EX_ID_OF.get(cx), S.dialogAllOk); // uma revisão por diálogo, não por turno
       persist();
     }
-    if (S.hearts <= 0) { set({ screen: 'lives' }); return; }
+    if (S.hearts <= 0 && heartsAtStake()) { S.pending = null; set({ screen: 'lives' }); return; }
     var len = curLessonLen();
     if (S.exIndex >= len - 1) {
       var gained, gems;
@@ -1541,8 +1610,17 @@
     S.gems += (gems || 0);
     S.lastActive = todayStr();
   }
+  // Praticar devolve vidas: errar leva a revisar, não a esperar.
+  var PRACTICE_HEARTS = 2;
+  function rewardHearts() {
+    if (S.hearts >= HEARTS_MAX) return '';
+    var before = S.hearts;
+    S.hearts = Math.min(HEARTS_MAX, S.hearts + PRACTICE_HEARTS);
+    return ' +' + (S.hearts - before) + ' ❤️';
+  }
   function finishLesson() {
     var completedLevel = -1;
+    var won = (S.daily || S.review || S.replay) ? rewardHearts() : '';
     if (S.daily) {
       // desafio diário: recompensa, marca o dia, sem mexer no progresso
       awardXp(S.gainedXp, S.gainedGems);
@@ -1550,7 +1628,7 @@
       creditGoalIfMet();
       S.daily = false;
       set({ screen: 'home', homeLevel: null });
-      setTimeout(function () { toast(svg(IC.flame, 16, '#FFB259') + 'Desafio do dia concluído! +' + S.gainedGems + ' 💎'); }, 350);
+      setTimeout(function () { toast(svg(IC.flame, 16, '#FFB259') + 'Desafio do dia concluído! +' + S.gainedGems + ' 💎' + won); }, 350);
       return;
     }
     if (S.review) {
@@ -1559,7 +1637,7 @@
       creditGoalIfMet();
       S.review = false;
       set({ screen: 'home', homeLevel: null });
-      setTimeout(function () { toast(svg(IC.checkC, 16, '#1AC136') + 'Revisão concluída! Memória reforçada 🧠'); }, 350);
+      setTimeout(function () { toast(svg(IC.checkC, 16, '#1AC136') + 'Revisão concluída!' + (won || ' 🧠')); }, 350);
       return;
     }
     if (S.replay) {
@@ -1568,13 +1646,14 @@
       creditGoalIfMet();
       S.replay = false;
       set({ screen: 'home', homeLevel: null });
-      setTimeout(function () { toast(svg(IC.checkC, 16, '#1AC136') + 'Lição revisada! +' + S.gainedXp + ' XP'); }, 350);
+      setTimeout(function () { toast(svg(IC.checkC, 16, '#1AC136') + 'Lição revisada! +' + S.gainedXp + ' XP' + won); }, 350);
       return;
     }
     // conclui a lição em curso, se ainda não estava concluída
     if (S.cur === S.progress) {
       var node = TRAIL[S.cur];
       S.progress = Math.min(TOTAL_LESSONS, S.progress + 1);
+      S.session = null;
       if (node && S.progress >= LEVEL_BOUNDS[node.levelIdx].end) completedLevel = node.levelIdx;
     }
     awardXp(S.gainedXp, S.gainedGems);
@@ -1645,7 +1724,13 @@
         break;
       }
       case 'finishLevelUp': set({ screen: 'home', homeLevel: null }); break;
-      case 'close': set({ screen: 'home', homeLevel: null, daily: false, review: false, replay: false }); break;
+      case 'close': {
+        var kept = S.screen === 'lesson' && heartsAtStake() && savedAt(S.cur) > 0;
+        S.pending = null;
+        set({ screen: 'home', homeLevel: null, daily: false, review: false, replay: false });
+        if (kept) toast('Lição salva. Continue quando quiser 👍');
+        break;
+      }
       case 'select':
         if (!S.checked) set({ selected: parseInt(t.getAttribute('data-i'), 10) });
         break;
@@ -1680,6 +1765,7 @@
       case 'livesGo': goAfterLives(); break;
       case 'startDaily': startDaily(); break;
       case 'startReview': startReview(); break;
+      case 'practice': startReview(true); break;
       case 'toggleSound': {
         var on = !S.soundOn;
         S.soundOn = on; // define antes para o SFX respeitar o novo estado

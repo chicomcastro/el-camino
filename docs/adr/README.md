@@ -8,3 +8,4 @@ Uma decisão que muda não é apagada: ganha uma ADR nova que a substitui.
 | [0001](0001-site-estatico-sem-build.md) | O app continua um site estático, sem build |
 | [0002](0002-testes-no-navegador.md) | Os testes usam o app no navegador, como o aluno |
 | [0003](0003-dia-local-e-vidas.md) | O dia segue o aparelho, e as vidas não travam o aluno |
+| [0004](0004-errar-leva-a-revisar.md) | Errar leva a revisar, não a esperar |
