@@ -653,3 +653,4 @@ a { touch-action: manipulation; }
 .sheet p { margin-top: 8px; font-size: 15px; line-height: 1.5; color: var(--c-ink-2); }
 .sheet .ob-input { max-width: none; margin-top: 16px; }
 .sheet .btn-3d { margin: 18px 0 8px; }
+.dlg-row.me .dlg-pt { color: inherit; }
