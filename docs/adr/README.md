@@ -18,3 +18,4 @@ Uma decisão que muda não é apagada: ganha uma ADR nova que a substitui.
 | [0011](0011-espanhol-do-destino.md) | O espanhol segue o país de destino |
 | [0012](0012-turma-sem-servidor.md) | Cópia e turma funcionam sem servidor |
 | [0013](0013-dois-cursos-no-mesmo-app.md) | Dois cursos no mesmo app |
+| [0014](0014-destinos-por-continente.md) | "Outro país" por continente |
