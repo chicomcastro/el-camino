@@ -32,3 +32,20 @@ test('dias até a viagem', () => {
   assert.equal(C.daysBetween('2026-12-25', '2026-12-25'), 0);
   assert.equal(C.daysBetween('2026-12-25', '2026-12-20'), -5);
 });
+
+const lim = { goals: [20, 50, 100, 150], lessons: 76, hearts: 5, places: ['MX'] };
+test('código vai e volta com acentos, e código cortado é recusado', () => {
+  const x = { kind: 'member', data: { name: 'João Ñandú 🕊️' } };
+  const code = C.pack(x);
+  assert.deepEqual(C.unpackAll('oi ' + code + ' tchau'), [x]);
+  assert.deepEqual(C.unpackAll(code.slice(0, -8)), []);
+  assert.deepEqual(C.unpackAll('nada aqui'), []);
+});
+test('cópia adulterada não entra: só campos conhecidos, no formato certo', () => {
+  const s = C.cleanBackup({ name: 'Ana', progress: 9999, hearts: -3, trip: '"><img src=x onerror=alert(1)>', place: 'XX', dailyGoalXp: 7,
+    srs: { 'a#1': { box: 99, due: 'x' }, '<b>': {} }, sitDone: { ok: '2026-12-25', ruim: 'hoje' }, group: { z: { id: '"onclick', name: 'x', on: '2026-12-25' } }, extra: 1 }, lim);
+  assert.equal(s.progress, 76); assert.equal(s.hearts, 0); assert.equal(s.trip, null); assert.equal(s.place, null); assert.equal(s.dailyGoalXp, 50);
+  assert.deepEqual(s.srs, { 'a#1': { box: 5, due: 0 } });
+  assert.deepEqual(s.sitDone, { ok: '2026-12-25' }); assert.deepEqual(s.group, {}); assert.equal('extra' in s, false);
+  assert.equal(C.cleanBackup({ foo: 1 }, lim), null);
+});

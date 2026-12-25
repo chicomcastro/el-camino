@@ -16,3 +16,4 @@ Uma decisão que muda não é apagada: ganha uma ADR nova que a substitui.
 | [0009](0009-testemunho-com-frases-prontas.md) | O testemunho é montado com frases prontas |
 | [0010](0010-falar-a-partir-da-ideia.md) | No diálogo falado, o aluno parte da ideia em português |
 | [0011](0011-espanhol-do-destino.md) | O espanhol segue o país de destino |
+| [0012](0012-turma-sem-servidor.md) | Cópia e turma funcionam sem servidor |
