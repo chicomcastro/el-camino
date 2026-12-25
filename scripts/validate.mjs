@@ -170,6 +170,13 @@ if (!DATA || !ICONS) {
   exs.filter((e) => e.type === 'mcq' && e.audioEs && flat(e.options[e.correct]) === flat(e.audioEs)).forEach((e) => fail(`${e.id}: o áudio entrega a resposta`));
   console.log(`Certa é a mais longa: ${Math.round(share(turns) * 100)}% nos diálogos, ${Math.round(share(mcqs) * 100)}% na múltipla escolha`);
 
+  // Destinos
+  (0, eval)(readFileSync(join(ROOT, 'assets', 'places.js'), 'utf8'));
+  for (const p of globalThis.window.CAMINO_PLACES.list) {
+    if (!/^es-/.test(p.langs[0]) || p.coin.length !== 2 || p.cafe.length !== 2 || p.taxi.length !== 2) fail(`destino ${p.id}: dados incompletos`);
+    if (p.words.length < 4 || p.words.some((w) => !w.es || !w.pt)) fail(`destino ${p.id}: palavras incompletas`);
+  }
+
   // Meu testemunho
   (0, eval)(readFileSync(join(ROOT, 'assets', 'testimony.js'), 'utf8'));
   for (const p of globalThis.window.CAMINO_TESTIMONY) {

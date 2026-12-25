@@ -15,3 +15,4 @@ Uma decisão que muda não é apagada: ganha uma ADR nova que a substitui.
 | [0008](0008-offline-com-tudo-no-aparelho.md) | Sem internet, com o app inteiro no aparelho |
 | [0009](0009-testemunho-com-frases-prontas.md) | O testemunho é montado com frases prontas |
 | [0010](0010-falar-a-partir-da-ideia.md) | No diálogo falado, o aluno parte da ideia em português |
+| [0011](0011-espanhol-do-destino.md) | O espanhol segue o país de destino |
