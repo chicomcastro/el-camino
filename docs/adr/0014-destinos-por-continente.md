@@ -11,6 +11,7 @@ O inglês só oferecia Estados Unidos, Irlanda e Reino Unido. Quem vai para qual
   americano. O grupo da lista mostra qual é.
 - Perguntamos o continente, e não o tipo de inglês, porque um iniciante sabe para onde vai, mas nem sempre sabe
   qual inglês se usa lá.
+- No espanhol, "Outros países" tem só América Latina: palavras neutras, preços em dólar e voz mexicana.
 
 ## Consequências
 - É uma aproximação: Índia e Malásia, por exemplo, estão mais perto do britânico. Quem precisar troca no Perfil.

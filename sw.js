@@ -4,7 +4,7 @@
    dali. A lista e a versão são geradas por `npm run sw`: não edite à mão.
    ============================================================ */
 /* gerado:início */
-const VERSION = 'f79ac5e5b094';
+const VERSION = '8df8b02554f6';
 const FILES = [
   './index.html',
   './manifest.webmanifest',

@@ -24,7 +24,7 @@ exterior. A interface é em **português**, e o aluno escolhe **espanhol** ou **
 
 **Bolso**
 - Frases do dia a dia, versículos e **Meu testemunho**, montado em português e entregue em espanhol.
-- Palavras do país de destino, entre 10 opções. O destino também muda a voz e a moeda dos diálogos.
+- Palavras do país de destino, com opção para quem vai a um país fora da lista. O destino também muda a voz e a moeda dos diálogos.
 
 **Motivação**
 - Meta diária, ofensiva, XP, gemas, conquistas e revisão espaçada.
