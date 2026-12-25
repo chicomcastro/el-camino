@@ -30,7 +30,7 @@ export async function open(page, state = student(), path = '/index.html') {
 export const saved = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
 export const act = (page, name) => page.locator(`[data-act="${name}"]`).first();
 export const screen = (page) => page.locator('.screen').getAttribute('data-screen');
-export const startLesson = (page, gi) => page.locator(`[data-act="start"][data-gi="${gi}"]`).click();
+export const startLesson = (page, gi) => page.locator(`.node[data-gi="${gi}"]`).click();
 export const lessons = (page) => page.evaluate(() => window.CAMINO_DATA.levels.flatMap((l) => l.modules.flatMap((m) => m.lessons)));
 
 // Responde a lição aberta por cliques reais no DOM, com o gabarito do currículo.
