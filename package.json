@@ -4,9 +4,15 @@
   "private": true,
   "description": "Camino — web app de espanhol para missionários (mobile-first, estilo Duolingo).",
   "scripts": {
+    "start": "python3 -m http.server 8000",
     "check": "node --check assets/data.js && node --check assets/app.js",
     "validate": "node scripts/validate.mjs",
-    "test": "npm run check && npm run validate"
+    "test:e2e": "playwright test",
+    "test": "npm run check && npm run validate && npm run test:e2e"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1"
+  }
 }
