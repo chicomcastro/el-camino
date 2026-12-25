@@ -27,6 +27,7 @@ function checkExercise(ex, where) {
     (ex.turns || []).forEach((tn, i) => {
       if (!tn.npc) fail(`${where}: turno ${i} sem "npc"`);
       if (!Array.isArray(tn.options) || tn.options.length < 2) fail(`${where}: turno ${i} poucas opções`);
+      if (!Array.isArray(tn.optionsPt) || tn.optionsPt.length !== tn.options.length || tn.optionsPt.some((o) => !o)) fail(`${where}: turno ${i} precisa de "optionsPt", com a tradução de cada opção`);
       if (new Set(tn.options).size !== tn.options.length) fail(`${where}: turno ${i} opções duplicadas`);
       if (typeof tn.correct !== 'number' || !tn.options[tn.correct]) fail(`${where}: turno ${i} "correct" inválido`);
       // "accept": respostas alternativas válidas no turno
@@ -137,6 +138,28 @@ if (!DATA || !ICONS) {
       }
     }
   }
+
+  // Explicações de erro (assets/why.js)
+  (0, eval)(readFileSync(join(ROOT, 'assets', 'why.js'), 'utf8'));
+  const exIds = new Set();
+  const all = DATA.levels.flatMap((lv) => lv.modules.flatMap((mo) => mo.lessons));
+  all.forEach((l) => l.exercises.forEach((_, i) => exIds.add(`${l.id}#${i}`)));
+  for (const [id, text] of Object.entries(globalThis.window.CAMINO_WHY)) {
+    if (!exIds.has(id)) fail(`why.js: exercício inexistente "${id}"`);
+    if (text.length > 120) fail(`why.js: "${id}" passa de 120 caracteres`);
+  }
+
+  // A resposta certa não pode se entregar pelo tamanho nem pelo áudio.
+  const longest = (opts, c) => opts.every((o, i) => i === c || o.length < opts[c].length);
+  const share = (list) => list.filter(([o, c]) => longest(o, c)).length / list.length;
+  const exs = all.flatMap((l) => l.exercises.map((e, i) => ({ ...e, id: `${l.id}#${i}` })));
+  const turns = exs.filter((e) => e.type === 'dialog').flatMap((e) => e.turns.map((t) => [t.options, t.correct]));
+  const mcqs = exs.filter((e) => e.type === 'mcq').map((e) => [e.options, e.correct]);
+  if (share(turns) > 0.4) fail(`diálogos: a certa é a mais longa em ${Math.round(share(turns) * 100)}% (máx. 40%)`);
+  if (share(mcqs) > 0.4) fail(`múltipla escolha: a certa é a mais longa em ${Math.round(share(mcqs) * 100)}% (máx. 40%)`);
+  const flat = (s) => s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').trim();
+  exs.filter((e) => e.type === 'mcq' && e.audioEs && flat(e.options[e.correct]) === flat(e.audioEs)).forEach((e) => fail(`${e.id}: o áudio entrega a resposta`));
+  console.log(`Certa é a mais longa: ${Math.round(share(turns) * 100)}% nos diálogos, ${Math.round(share(mcqs) * 100)}% na múltipla escolha`);
 
   // Conquistas
   if (!Array.isArray(DATA.achievements) || DATA.achievements.length === 0) fail('achievements vazio');

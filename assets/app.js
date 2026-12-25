@@ -534,11 +534,16 @@
 
   // Explica o erro em até duas frases: o que a resposta certa quer dizer e o que foi marcado.
   function whyWrong(ex) {
-    var why = ex.why;
+    var why = (window.CAMINO_WHY || {})[EX_ID_OF.get(ex)];
     if (why) return why;
     var out = [];
-    var opts = ex.type === 'dialog' ? ex.turns[S.dialogTurn].options : ex.options;
-    var right = ex.type === 'dialog' ? ex.turns[S.dialogTurn].correct : ex.correct;
+    var opts = ex.options, right = ex.correct;
+    if (ex.type === 'dialog') return ''; // a tradução aparece no próprio balão
+    if (ex.type === 'mcq' && !optionsAreSpanish(ex)) {
+      var quoted = /"([^"]+)"/.exec(ex.prompt || '');
+      var es = (ex.audioEs || ex.bubblePt || (quoted && quoted[1]) || '').replace(/"/g, '');
+      if (es && /signific|tradu/i.test(ex.prompt)) return '“' + es + '” quer dizer “' + ex.options[ex.correct].replace(/"/g, '') + '”.';
+    }
     if (ex.type === 'cloze' && ex.pt) out.push('A frase quer dizer “' + ex.pt + '”.');
     else if (ex.type === 'bank' && ex.bubblePt) out.push('Quer dizer “' + ex.bubblePt + '”.');
     else if (ex.type === 'listen' && gloss(ex.audioEs)) out.push('Quer dizer “' + gloss(ex.audioEs) + '”.');
@@ -559,6 +564,7 @@
 
   // As alternativas estão em espanhol? (então cabe botão de ouvir cada uma)
   function optionsAreSpanish(ex) {
+    if (ex.optionsLang) return ex.optionsLang === 'es';
     if (ex.type === 'cloze' || ex.type === 'emoji') return true;
     if (ex.type === 'mcq') return !/signific|portugu/i.test(ex.prompt || '');
     return false;
@@ -586,6 +592,10 @@
     return html + '</div>';
   }
   function optionsHtml(ex) { return optionButtons(ex.options, ex.correct, optionsAreSpanish(ex)); }
+
+  function bubblePt(turn, i) {
+    return turn.optionsPt ? '<span class="dlg-pt">' + esc(turn.optionsPt[i]) + '</span>' : '';
+  }
 
   function viewLesson() {
     var ex = curEx();
@@ -659,8 +669,8 @@
       // se já respondeu, mostra a resposta escolhida/correta nesta volta
       if (S.checked) {
         var chosen = turn.options[S.selected];
-        html += '<div class="dlg-row me"><div class="dlg-bubble' + (S.lastOk ? '' : ' wrong') + '">' + esc(chosen) + '</div></div>';
-        if (!S.lastOk) html += '<div class="dlg-row me"><div class="dlg-bubble">' + esc(turn.options[turn.correct]) + '</div></div>';
+        html += '<div class="dlg-row me"><div class="dlg-bubble' + (S.lastOk ? '' : ' wrong') + '">' + esc(chosen) + bubblePt(turn, S.selected) + '</div></div>';
+        if (!S.lastOk) html += '<div class="dlg-row me"><div class="dlg-bubble">' + esc(turn.options[turn.correct]) + bubblePt(turn, turn.correct) + '</div></div>';
       }
       html += '</div>';
       if (!S.checked) html += optionButtons(turn.options, turn.correct, true);

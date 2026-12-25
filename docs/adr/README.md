@@ -10,3 +10,4 @@ Uma decisão que muda não é apagada: ganha uma ADR nova que a substitui.
 | [0003](0003-dia-local-e-vidas.md) | O dia segue o aparelho, e as vidas não travam o aluno |
 | [0004](0004-errar-leva-a-revisar.md) | Errar leva a revisar, não a esperar |
 | [0005](0005-uma-acao-principal-por-tela.md) | Uma ação principal por tela, usável por todos |
+| [0006](0006-conteudo-que-ensina-no-erro.md) | O conteúdo ensina no erro e não entrega a resposta |
