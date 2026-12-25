@@ -625,3 +625,7 @@ a { touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; }
 }
+
+/* ---------- v2: lição ---------- */
+.hearts.free { font-size: 12px; color: var(--c-ink-2); }
+.feedback .why { margin-top: 6px; padding-left: 32px; font-size: 14px; font-weight: 500; line-height: 1.45; color: var(--c-ink); }

@@ -7,7 +7,7 @@ com squash, o PR seguinte entra em conflito.
 |---|---|---|
 | 1 | Base de testes, ADRs e tasks | Pronta |
 | 2 | Correção dos sete bugs | Pronta |
-| 3 | Lição: erro explicado, retomada e vidas | A fazer |
+| 3 | Lição: erro explicado, retomada e vidas | Pronta |
 | 4 | Início mais simples, trilha com nomes e acessibilidade | A fazer |
 | 5 | Conteúdo: alternativas equilibradas e explicações | A fazer |
 | 6 | Situações abertas e data da viagem | A fazer |
