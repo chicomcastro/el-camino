@@ -170,6 +170,13 @@ if (!DATA || !ICONS) {
   exs.filter((e) => e.type === 'mcq' && e.audioEs && flat(e.options[e.correct]) === flat(e.audioEs)).forEach((e) => fail(`${e.id}: o áudio entrega a resposta`));
   console.log(`Certa é a mais longa: ${Math.round(share(turns) * 100)}% nos diálogos, ${Math.round(share(mcqs) * 100)}% na múltipla escolha`);
 
+  // Meu testemunho
+  (0, eval)(readFileSync(join(ROOT, 'assets', 'testimony.js'), 'utf8'));
+  for (const p of globalThis.window.CAMINO_TESTIMONY) {
+    if (new Set(p.options.map((o) => o.id)).size !== p.options.length) fail(`testemunho ${p.id}: id repetido`);
+    p.options.forEach((o) => { if (!o.pt || !o.es || (Array.isArray(o.es) && o.es.length !== 2)) fail(`testemunho ${p.id}/${o.id}: tradução incompleta`); });
+  }
+
   // Conquistas
   if (!Array.isArray(DATA.achievements) || DATA.achievements.length === 0) fail('achievements vazio');
   for (const a of DATA.achievements || []) {

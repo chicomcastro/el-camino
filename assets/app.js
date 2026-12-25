@@ -10,6 +10,7 @@
   var IC = window.CAMINO_ICONS;
   var CORE = window.CAMINO_CORE;
   var SITS = window.CAMINO_SITUATIONS;
+  var STORY = window.CAMINO_TESTIMONY;
   var STORE_KEY = 'camino.v1';
 
   var HEARTS_MAX = 5;
@@ -93,6 +94,7 @@
       lastActive: null,     // 'YYYY-MM-DD'
       sitDone: {},          // situações treinadas: { id: 'AAAA-MM-DD' }
       trip: null,           // data da viagem: 'AAAA-MM-DD'
+      story: null,          // meu testemunho: { voice: 0|1, picks: { antes: [ids]… } }
       session: null,        // lição interrompida: { id, ex, correct, skipped }
       srs: {},              // revisão espaçada: { exId: { box, due } }
     };
@@ -116,7 +118,7 @@
       xpToday: S.xpToday, xpTodayDate: S.xpTodayDate, dailyDoneDate: S.dailyDoneDate,
       goalMetDate: S.goalMetDate,
       hearts: S.hearts, heartsTs: S.heartsTs, streak: S.streak, bestStreak: S.bestStreak, lastActive: S.lastActive,
-      srs: S.srs, session: S.session, sitDone: S.sitDone, trip: S.trip,
+      srs: S.srs, session: S.session, sitDone: S.sitDone, trip: S.trip, story: S.story,
     };
     try { localStorage.setItem(STORE_KEY, JSON.stringify(p)); } catch (e) {}
   }
@@ -142,7 +144,8 @@
   S.obStep = 0;       // passo do onboarding
   S.obGoal = S.dailyGoalXp; // seleção temporária de meta no onboarding
   S.homeLevel = null; // nível em foco na home (null = nível atual)
-  S.guideTab = 'verses'; // aba "Bolso": 'verses' | 'pocket'
+  S.guideTab = 'pocket'; // aba "Bolso": 'pocket' | 'verses' | 'story'
+  S.draft = null;        // testemunho em montagem: { step, voice, picks }
   S.versesShown = {};    // versículos com a tradução revelada (id → true)
   S.levelUpIdx = 0;   // nível recém-concluído (tela de level-up)
   S.cur = null;       // índice global da lição em curso (-1 = desafio diário)
@@ -605,7 +608,7 @@
   }
 
   // Revisar nunca custa vida: errar faz parte de fixar.
-  function heartsAtStake() { return !(S.daily || S.review || S.replay || S.sit); }
+  function heartsAtStake() { return !(S.daily || S.review || S.replay || S.sit || S.training); }
   function loseHeart() {
     if (!heartsAtStake()) return;
     S.hearts = Math.max(0, S.hearts - 1);
@@ -914,7 +917,7 @@
     html += '</div>';
 
     html += '<div class="center"><div class="pop">' + mascot(132, 'happy') + '</div>' +
-      '<h1>' + (S.daily ? '¡Desafío completado!' : (S.sit ? '¡Muy bien!' : (S.review || S.replay) ? '¡Repaso completado!' : '¡Lección completada!')) + '</h1>' +
+      '<h1>' + (S.daily ? '¡Desafío completado!' : (S.sit || S.training ? '¡Muy bien!' : (S.review || S.replay) ? '¡Repaso completado!' : '¡Lección completada!')) + '</h1>' +
       '<div class="sub">Você acertou ' + S.correct + ' de ' + gradable + ' · siga firme na missão!</div>' +
       '<div class="stat-cards">' +
       '<div class="stat-card" style="border-color:#FFE8C9;"><div class="cap" style="background:#94590B;">XP GANHO</div>' +
@@ -1060,23 +1063,71 @@
     return html;
   }
 
+  // ---- Meu testemunho ----
+  function storyLines(st) {
+    var out = [];
+    STORY.forEach(function (part) {
+      part.options.forEach(function (o) {
+        if ((st.picks[part.id] || []).indexOf(o.id) >= 0) out.push({ es: Array.isArray(o.es) ? o.es[st.voice] : o.es, pt: o.pt });
+      });
+    });
+    return out;
+  }
+  function viewStory() {
+    if (!S.story) {
+      return '<div class="story-empty">' + mascot(96, 'happy') + '<h2>Conte a sua história em espanhol</h2>' +
+        '<p>Responda a quatro perguntas em português. Eu monto o texto em espanhol para você ouvir e treinar.</p>' +
+        '<button class="btn-3d go" data-act="storyStart">MONTAR MEU TESTEMUNHO</button></div>';
+    }
+    var html = '<div class="story-card">';
+    storyLines(S.story).forEach(function (l) {
+      html += '<button class="story-line" data-act="speakText" data-text="' + esc(l.es) + '"><span class="es" lang="es">' + esc(l.es) + '</span>' +
+        '<span class="pt">' + esc(l.pt) + '</span></button>';
+    });
+    return html + '</div><button class="btn-3d go" data-act="storyTrain">TREINAR EM VOZ ALTA</button>' +
+      '<div class="btn-pair"><button class="btn-plain" data-act="storyListen">Ouvir tudo</button>' +
+      '<button class="btn-plain" data-act="storyCopy">Copiar</button>' +
+      '<button class="btn-plain" data-act="storyStart">Mudar</button></div>';
+  }
+  function viewStoryBuild() {
+    var d = S.draft, part = STORY[d.step], picks = d.picks[part.id] || [];
+    var html = '<div class="lesson-head"><button class="iconbtn" data-act="storyBack" aria-label="Voltar">' +
+      svg('M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z', 24, '#5C667B') + '</button>' +
+      '<div class="progress" role="progressbar" aria-label="Progresso" aria-valuemin="0" aria-valuemax="' + STORY.length + '" aria-valuenow="' + d.step + '"><i style="width:' + (d.step / STORY.length * 100) + '%;"></i></div></div>' +
+      '<div class="lesson-body"><h1 class="prompt" style="margin-bottom:4px;">' + esc(part.title) + '</h1><p class="page-s" style="margin-bottom:16px;">' + esc(part.hint) + '</p><div class="mcq">';
+    part.options.forEach(function (o) {
+      var on = picks.indexOf(o.id) >= 0;
+      html += '<button class="opt pick' + (on ? ' on' : '') + '" data-act="storyPick" data-id="' + o.id + '" aria-pressed="' + on + '"><span>' + esc(o.pt) + '</span>' + (on ? svg(IC.checkC, 20, '#2B63D4') : '') + '</button>';
+    });
+    html += '</div>';
+    if (d.step === 0) {
+      html += '<div class="voice"><span id="voice-l">Você fala como</span><div class="seg" role="group" aria-labelledby="voice-l">' + ['homem', 'mulher'].map(function (v, i) {
+        return '<button class="seg-btn ' + (d.voice === i ? 'on' : '') + '" aria-pressed="' + (d.voice === i) + '" data-act="storyVoice" data-i="' + i + '">' + v + '</button>';
+      }).join('') + '</div></div>';
+    }
+    return html + '</div><div class="footer"><div class="verify-wrap"><button class="btn-3d' + (picks.length ? ' go' : '') + '" ' +
+      (picks.length ? 'data-act="storyNext"' : 'disabled style="background:#E3E8F1;color:#5C667B;"') + '>' + (d.step === STORY.length - 1 ? 'VER EM ESPANHOL' : 'CONTINUAR') + '</button></div></div>';
+  }
+
   // Aba "Bolso": versículos para memorizar + frases de consulta rápida.
   function viewGuide() {
-    var tab = S.guideTab === 'pocket' ? 'pocket' : 'verses';
+    var tab = S.guideTab;
     var html = topbar();
     html += '<div class="scroll" style="padding:16px 18px 28px;">';
 
     html += '<div class="greet"><div class="mascot">' + mascot(56, 'happy') + '</div>' +
       '<div style="flex:1;"><h1 class="t1">Guia de bolso</h1>' +
-      '<div class="t2">Versículos e frases para levar a campo.</div></div></div>';
+      '<div class="t2">Consulta rápida, para usar em campo.</div></div></div>';
 
     // segmented control
     html += '<div class="seg">' +
-      '<button class="seg-btn ' + (tab === 'verses' ? 'on' : '') + '" data-act="guideTab" data-tab="verses">Versículos</button>' +
-      '<button class="seg-btn ' + (tab === 'pocket' ? 'on' : '') + '" data-act="guideTab" data-tab="pocket">Frases de bolso</button>' +
+      [['pocket', 'Frases'], ['verses', 'Versículos'], ['story', 'Testemunho']].map(function (t) {
+        return '<button class="seg-btn ' + (tab === t[0] ? 'on" aria-current="true' : '') + '" data-act="guideTab" data-tab="' + t[0] + '">' + t[1] + '</button>';
+      }).join('') +
       '</div>';
 
-    if (tab === 'verses') {
+    if (tab === 'story') html += viewStory();
+    else if (tab === 'verses') {
       html += '<div class="guide-hint">Leia em voz alta e tente lembrar a tradução antes de ver.</div>';
       (DATA.verses || []).forEach(function (v, i) {
         var shown = !!S.versesShown[i];
@@ -1128,7 +1179,7 @@
   }
   function placeFocus(key, changed) {
     var el = null;
-    if (S.sheet) el = root.querySelector('.sheet input, .sheet .btn-3d');
+    if (S.sheet) el = root.querySelector('.sheet input, .sheet textarea, .sheet .btn-3d');
     else if (S.checked && S.screen === 'lesson') el = root.querySelector('.footer [data-act="next"]');
     else if (key) el = Array.prototype.find.call(root.querySelectorAll('[data-act]'), function (b) { return keyOf(b) === key; });
     if (!el && changed) el = root.querySelector('.screen');
@@ -1143,6 +1194,7 @@
     return '<div class="sheet-bg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-t">' +
       '<h2 id="sheet-t">' + esc(sh.title) + '</h2>' +
       (sh.text ? '<p>' + esc(sh.text) + '</p>' : '') +
+      (sh.area != null ? '<textarea id="sheet-in" class="sheet-area" rows="7" aria-label="' + esc(sh.title) + '">' + esc(sh.area) + '</textarea>' : '') +
       (sh.input != null ? '<input id="sheet-in" class="ob-input" type="' + (sh.type || 'text') + '" maxlength="24" aria-label="' + esc(sh.title) + '" value="' + esc(sh.input) + '">' : '') +
       '<button class="btn-3d' + (sh.danger ? ' danger' : ' go') + '" data-act="sheetOk">' + esc(sh.ok) + '</button>' +
       '<button class="btn-plain" data-act="sheetCancel">Cancelar</button></div></div>';
@@ -1170,10 +1222,11 @@
       case 'profile':  body = viewProfile(); break;
       case 'guide':    body = viewGuide(); break;
       case 'situations': body = viewSituations(); break;
+      case 'story': body = viewStoryBuild(); break;
       default:         body = viewHome();
     }
     var focusKey = keyOf(document.activeElement);
-    var viewKey = S.screen + ':' + (S.screen === 'lesson' ? S.exIndex : (S.screen === 'onboarding' ? S.obStep : ''));
+    var viewKey = S.screen + ':' + (S.screen === 'lesson' ? S.exIndex : (S.screen === 'onboarding' ? S.obStep : (S.screen === 'story' ? S.draft.step : '')));
     var changed = viewKey !== _lastViewKey;
     _lastViewKey = viewKey;
     root.innerHTML = '<main class="screen' + (changed ? ' enter' : '') + '" tabindex="-1" data-screen="' + S.screen + '"' + (S.sheet ? ' inert' : '') + '>' + body + '</main>' +
@@ -1497,6 +1550,18 @@
     initEx(0);
   }
 
+  // Treina o testemunho: uma frase falada por vez.
+  function trainStory() {
+    var exs = storyLines(S.story).map(function (l) { return { type: 'speak', prompt: 'Conte em voz alta', es: l.es, pt: l.pt }; });
+    Object.assign(S, { screen: 'lesson', cur: -4, training: true, sit: null, daily: false, review: false, replay: false, activeExercises: exs, correct: 0, skipped: 0 });
+    initEx(0);
+  }
+  function copyText(text, done) {
+    var fail = function () { ask({ title: 'Copie o texto', area: text, ok: 'PRONTO', then: function () {} }); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast(done); }, fail);
+    else fail();
+  }
+
   // ---- Desafio diário ----
   // RNG determinístico por dia (mesmo desafio o dia todo).
   function seededRng(seedStr) {
@@ -1724,6 +1789,13 @@
   function finishLesson() {
     var completedLevel = -1;
     var won = !heartsAtStake() ? rewardHearts() : '';
+    if (S.training) {
+      awardXp(S.gainedXp, S.gainedGems);
+      creditGoalIfMet();
+      S.training = false; S.guideTab = 'story';
+      set({ screen: 'guide' });
+      return;
+    }
     if (S.sit) {
       awardXp(S.gainedXp, S.gainedGems);
       creditGoalIfMet();
@@ -1826,6 +1898,29 @@
       case 'editTrip':
         ask({ title: 'Quando você viaja?', type: 'date', input: S.trip || '', ok: 'SALVAR', text: 'Deixe em branco se ainda não sabe.', then: function (v) { set({ trip: v || null }); } });
         break;
+      case 'storyStart':
+        set({ screen: 'story', draft: { step: 0, voice: S.story ? S.story.voice : 0, picks: S.story ? JSON.parse(JSON.stringify(S.story.picks)) : {} } });
+        break;
+      case 'storyVoice': S.draft.voice = parseInt(t.getAttribute('data-i'), 10); render(); break;
+      case 'storyPick': {
+        var part = STORY[S.draft.step], pid = t.getAttribute('data-id'), list = (S.draft.picks[part.id] || []).slice(), at = list.indexOf(pid);
+        if (at >= 0) list.splice(at, 1);
+        else { list.push(pid); if (list.length > part.max) list.shift(); }
+        S.draft.picks[part.id] = list;
+        render();
+        break;
+      }
+      case 'storyNext':
+        if (S.draft.step < STORY.length - 1) { S.draft.step += 1; render(); break; }
+        set({ story: { voice: S.draft.voice, picks: S.draft.picks }, draft: null, screen: 'guide', guideTab: 'story' });
+        break;
+      case 'storyBack':
+        if (S.draft.step > 0) { S.draft.step -= 1; render(); break; }
+        set({ draft: null, screen: 'guide', guideTab: 'story' });
+        break;
+      case 'storyTrain': trainStory(); break;
+      case 'storyListen': speak(storyLines(S.story).map(function (l) { return l.es; }).join(' ')); break;
+      case 'storyCopy': copyText(storyLines(S.story).map(function (l) { return l.es; }).join(' '), 'Texto copiado'); break;
       case 'goGuide': set({ screen: 'guide' }); break;
       case 'goLevels': set({ screen: 'levels' }); break;
       case 'guideTab': set({ guideTab: t.getAttribute('data-tab') }); break;
@@ -1851,7 +1946,7 @@
       case 'close': {
         var kept = S.screen === 'lesson' && heartsAtStake() && savedAt(S.cur) > 0;
         S.pending = null;
-        set({ screen: S.sit ? 'situations' : 'home', sit: null, homeLevel: null, daily: false, review: false, replay: false });
+        set({ screen: S.sit ? 'situations' : (S.training ? 'guide' : 'home'), sit: null, training: false, homeLevel: null, daily: false, review: false, replay: false });
         if (kept) toast('Lição salva. Continue quando quiser 👍');
         break;
       }
