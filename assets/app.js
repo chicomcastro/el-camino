@@ -9,6 +9,7 @@
   var DATA = window.CAMINO_DATA;
   var IC = window.CAMINO_ICONS;
   var CORE = window.CAMINO_CORE;
+  var SITS = window.CAMINO_SITUATIONS;
   var STORE_KEY = 'camino.v1';
 
   var HEARTS_MAX = 5;
@@ -43,6 +44,14 @@
       EX_ID_OF.set(ex, id);
       EX_BY_ID[id] = ex;
     });
+  });
+
+  // Situações: lições da trilha abertas a qualquer momento, mais as extras.
+  var LESSON_BY_ID = {};
+  TRAIL.forEach(function (t) { LESSON_BY_ID[t.lesson.id] = t.lesson; });
+  SITS.extra.forEach(function (l) {
+    LESSON_BY_ID[l.id] = l;
+    l.exercises.forEach(function (ex, i) { EX_ID_OF.set(ex, l.id + '#' + i); EX_BY_ID[l.id + '#' + i] = ex; });
   });
 
   // Faixa [início, fim) de lições de cada nível e seu tamanho.
@@ -82,6 +91,8 @@
       streak: 0,
       bestStreak: 0,        // maior ofensiva já feita (conquistas não se perdem)
       lastActive: null,     // 'YYYY-MM-DD'
+      sitDone: {},          // situações treinadas: { id: 'AAAA-MM-DD' }
+      trip: null,           // data da viagem: 'AAAA-MM-DD'
       session: null,        // lição interrompida: { id, ex, correct, skipped }
       srs: {},              // revisão espaçada: { exId: { box, due } }
     };
@@ -105,7 +116,7 @@
       xpToday: S.xpToday, xpTodayDate: S.xpTodayDate, dailyDoneDate: S.dailyDoneDate,
       goalMetDate: S.goalMetDate,
       hearts: S.hearts, heartsTs: S.heartsTs, streak: S.streak, bestStreak: S.bestStreak, lastActive: S.lastActive,
-      srs: S.srs, session: S.session,
+      srs: S.srs, session: S.session, sitDone: S.sitDone, trip: S.trip,
     };
     try { localStorage.setItem(STORE_KEY, JSON.stringify(p)); } catch (e) {}
   }
@@ -144,6 +155,7 @@
   S.speakAcc = 0;         // precisão da fala (0..1)
   S.speakAwarded = false; // já contou o acerto deste exercício de fala?
   S.skipped = 0;          // exercícios de fala pulados (não contam na precisão)
+  S.sit = null;           // situação em treino (id)
   S.pending = null;       // sessão barrada por falta de vidas: { kind, gi }
   S.speakMode = null;     // 'fallback' quando não há reconhecimento de voz
   S.matchSelLeft = null;  // pareamento: coluna esquerda selecionada
@@ -244,7 +256,7 @@
   // ---- Onboarding (primeira execução) ----
   function obDots(step) {
     var html = '<div class="ob-dots">';
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < 4; i++) {
       html += '<i class="' + (i === step ? 'on' : (i < step ? 'done' : '')) + '"></i>';
     }
     return html + '</div>';
@@ -270,6 +282,15 @@
         'maxlength="24" aria-label="Seu nome" placeholder="Seu nome" value="' + esc(S.name === 'Lucas' && !S.onboarded ? '' : S.name) + '">' +
         '</div>' +
         '<div class="ob-cta"><button class="btn-3d" data-act="obName" style="background:#0C7C22;box-shadow:0 4px 0 #075416;">CONTINUAR</button></div>';
+    } else if (step === 2) {
+      html += '<div class="ob-body">' +
+        '<div style="margin-bottom:6px;">' + mascot(96, 'happy') + '</div>' +
+        '<h1 class="ob-title">Quando você viaja?</h1>' +
+        '<p class="ob-text">Com a data, eu mostro primeiro o que você vai precisar.</p>' +
+        '<input id="ob-trip" class="ob-input" type="date" aria-label="Data da viagem" min="' + todayStr() + '" value="' + (S.trip || '') + '">' +
+        '</div>' +
+        '<div class="ob-cta"><button class="btn-3d go" data-act="obTrip">CONTINUAR</button>' +
+        '<button class="btn-plain" data-act="obTripSkip">Ainda não sei</button></div>';
     } else {
       html += '<div class="ob-body" style="justify-content:flex-start;padding-top:8px;">' +
         '<h1 class="ob-title">Qual sua meta diária?</h1>' +
@@ -326,7 +347,12 @@
     html += '</section>';
 
     var due = srsDue().length;
-    if (S.progress > 0 && S.dailyDoneDate !== todayStr()) {
+    var days = daysToTrip(), sit = days != null && days >= 0 && days <= 30 ? nextTripSituation() : null;
+    if (sit) {
+      html += suggestion('startSit" data-id="' + sit.id, IC.plane, '#2B63D4', '#E5EEFF',
+        days === 0 ? 'É hoje! Boa viagem' : (days === 1 ? 'Falta 1 dia para a viagem' : 'Faltam ' + days + ' dias para a viagem'),
+        'Treine agora: ' + esc(sit.title));
+    } else if (S.progress > 0 && S.dailyDoneDate !== todayStr()) {
       html += suggestion('startDaily', IC.flame, '#A84B05', '#FFF1E0', 'Desafio do dia', 'Revisão rápida, sem perder vidas');
     } else if (due > 0) {
       html += suggestion('startReview', IC.book, '#2B63D4', '#E5F0FF', 'Revisão', due + (due === 1 ? ' item para fixar' : ' itens para fixar'));
@@ -409,6 +435,28 @@
     return html;
   }
 
+  // ---- Situações: treino livre, sem perder vidas ----
+  function daysToTrip() { return S.trip ? CORE.daysBetween(todayStr(), S.trip) : null; }
+  function nextTripSituation() {
+    var id = SITS.trip.find(function (x) { return !S.sitDone[x]; });
+    return id ? LESSON_BY_ID[id] : null;
+  }
+  function viewSituations() {
+    var html = topbar() + '<div class="scroll" style="padding:16px 18px 28px;">' +
+      '<h1 class="page-t">Situações</h1>' +
+      '<p class="page-s">Treine o que você vai precisar, em qualquer ordem. Aqui você não perde vidas.</p>';
+    SITS.groups.forEach(function (g) {
+      html += '<h2 class="sit-group">' + esc(g.title) + '</h2>';
+      g.items.forEach(function (id) {
+        var l = LESSON_BY_ID[id], done = !!S.sitDone[id];
+        html += '<button class="sit" data-act="startSit" data-id="' + id + '"><span class="d-ic" style="background:' + g.bg + ';">' + svg(IC[l.icon] || IC[g.icon], 20, g.color) + '</span>' +
+          '<span class="sit-t">' + esc(l.title) + '</span>' +
+          (done ? '<span class="sit-ok">' + svg(IC.checkC, 18, '#0C7C22') + 'Feita</span>' : svg(CHEVRON, 22, '#5C667B')) + '</button>';
+      });
+    });
+    return html + '</div>' + bottomnav('situations');
+  }
+
   // ---- Visão geral dos níveis (a jornada inteira) ----
   function viewLevels() {
     var maxLevel = currentLevelIdx();
@@ -475,6 +523,8 @@
     return '<nav class="bottomnav" aria-label="Principal">' +
       '<button class="navbtn ' + (active === 'home' ? 'active" aria-current="page' : '') + '" data-act="goHome">' +
       svg(IC.map, 26, active === 'home' ? '#D32536' : '#5C667B') + '<span>Trilha</span></button>' +
+      '<button class="navbtn ' + (active === 'situations' ? 'active" aria-current="page' : '') + '" data-act="goSituations">' +
+      svg(IC.chat, 26, active === 'situations' ? '#D32536' : '#5C667B') + '<span>Situações</span></button>' +
       '<button class="navbtn ' + (active === 'guide' ? 'active" aria-current="page' : '') + '" data-act="goGuide">' +
       svg(IC.book, 26, active === 'guide' ? '#D32536' : '#5C667B') + '<span>Bolso</span></button>' +
       '<button class="navbtn ' + (active === 'profile' ? 'active" aria-current="page' : '') + '" data-act="goProfile">' +
@@ -489,7 +539,7 @@
   // Tela "aprenda" — introduz o vocabulário antes dos exercícios.
   function viewTeach() {
     var node = TRAIL[S.cur];
-    var lesson = node ? node.lesson : null;
+    var lesson = S.sit ? LESSON_BY_ID[S.sit] : (node ? node.lesson : null);
     var teach = (lesson && lesson.teach) || [];
     var spkPath = 'M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23M16.5,12C16.5,10.23 15.5,8.71 14,7.97V16C15.5,15.29 16.5,13.76 16.5,12M3,9V15H7L12,20V4L7,9H3Z';
 
@@ -555,7 +605,7 @@
   }
 
   // Revisar nunca custa vida: errar faz parte de fixar.
-  function heartsAtStake() { return !(S.daily || S.review || S.replay); }
+  function heartsAtStake() { return !(S.daily || S.review || S.replay || S.sit); }
   function loseHeart() {
     if (!heartsAtStake()) return;
     S.hearts = Math.max(0, S.hearts - 1);
@@ -864,7 +914,7 @@
     html += '</div>';
 
     html += '<div class="center"><div class="pop">' + mascot(132, 'happy') + '</div>' +
-      '<h1>' + (S.daily ? '¡Desafío completado!' : ((S.review || S.replay) ? '¡Repaso completado!' : '¡Lección completada!')) + '</h1>' +
+      '<h1>' + (S.daily ? '¡Desafío completado!' : (S.sit ? '¡Muy bien!' : (S.review || S.replay) ? '¡Repaso completado!' : '¡Lección completada!')) + '</h1>' +
       '<div class="sub">Você acertou ' + S.correct + ' de ' + gradable + ' · siga firme na missão!</div>' +
       '<div class="stat-cards">' +
       '<div class="stat-card" style="border-color:#FFE8C9;"><div class="cap" style="background:#94590B;">XP GANHO</div>' +
@@ -983,6 +1033,11 @@
       '<div class="pref-txt"><span class="pref-t">Nome</span>' +
       '<span class="pref-s">' + esc(name) + '</span></div>' +
       svg('M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z', 22, '#C2CADB') + '</button>' +
+      '<button class="pref-row" data-act="editTrip">' +
+      '<div class="pref-ic" style="background:#E5EEFF;">' + svg(IC.plane, 20, '#2B63D4') + '</div>' +
+      '<div class="pref-txt"><span class="pref-t">Data da viagem</span>' +
+      '<span class="pref-s">' + (S.trip ? S.trip.split('-').reverse().join('/') : 'Ainda não definida') + '</span></div>' +
+      svg(CHEVRON, 22, '#5C667B') + '</button>' +
       '<button class="pref-row" role="switch" aria-checked="' + S.soundOn + '" data-act="toggleSound">' +
       '<div class="pref-ic" style="background:' + (S.soundOn ? '#F5F0FF' : '#F0F3FA') + ';">' +
       svg(S.soundOn
@@ -1085,7 +1140,7 @@
     return '<div class="sheet-bg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-t">' +
       '<h2 id="sheet-t">' + esc(sh.title) + '</h2>' +
       (sh.text ? '<p>' + esc(sh.text) + '</p>' : '') +
-      (sh.input != null ? '<input id="sheet-in" class="ob-input" type="text" maxlength="24" aria-label="' + esc(sh.title) + '" value="' + esc(sh.input) + '">' : '') +
+      (sh.input != null ? '<input id="sheet-in" class="ob-input" type="' + (sh.type || 'text') + '" maxlength="24" aria-label="' + esc(sh.title) + '" value="' + esc(sh.input) + '">' : '') +
       '<button class="btn-3d' + (sh.danger ? ' danger' : ' go') + '" data-act="sheetOk">' + esc(sh.ok) + '</button>' +
       '<button class="btn-plain" data-act="sheetCancel">Cancelar</button></div></div>';
   }
@@ -1111,6 +1166,7 @@
       case 'lives':    body = viewLives(); break;
       case 'profile':  body = viewProfile(); break;
       case 'guide':    body = viewGuide(); break;
+      case 'situations': body = viewSituations(); break;
       default:         body = viewHome();
     }
     var focusKey = keyOf(document.activeElement);
@@ -1368,7 +1424,7 @@
   }
   // Guarda onde o aluno está, para sair (ou o celular fechar) sem perder a lição.
   function saveSession(i) {
-    if (S.daily || S.review || S.replay || !TRAIL[S.cur]) return;
+    if (!heartsAtStake() || !TRAIL[S.cur]) return;
     S.session = { id: TRAIL[S.cur].lesson.id, ex: i, correct: S.correct, skipped: S.skipped };
     persist();
   }
@@ -1405,7 +1461,7 @@
     var lesson = TRAIL[gi].lesson;
     var exs = lesson.exercises;
     Object.assign(S, {
-      cur: gi, daily: false, review: false, replay: replay, activeExercises: exs, correct: 0, skipped: 0, exIndex: 0,
+      cur: gi, sit: null, daily: false, review: false, replay: replay, activeExercises: exs, correct: 0, skipped: 0, exIndex: 0,
       selected: null, checked: false, lastOk: false, bank: buildBank(exs[0]), answer: [], speakStatus: 'idle', speakHeard: '', speakHits: null, speakAcc: 0, speakAwarded: false, matchSelLeft: null, matchDone: [], matchOrderR: exs[0].type === 'match' ? shuffledIdx(exs[0].pairs.length) : null, optOrder: initOptOrder(exs[0]), dialogTurn: 0, dialogAllOk: true, dialogPath: [],
     });
     var at = replay ? 0 : savedAt(gi);
@@ -1421,12 +1477,18 @@
     render();
     if (exs[0].audioEs) speak(exs[0].audioEs); else if ((exs[0].type === 'speak' || exs[0].type === 'pic') && exs[0].es) speak(exs[0].es);
   }
+  function startSituation(id) {
+    var l = LESSON_BY_ID[id];
+    if (!l) return;
+    Object.assign(S, { cur: -3, sit: id, daily: false, review: false, replay: false, activeExercises: l.exercises, correct: 0, skipped: 0, exIndex: 0, checked: false, selected: null });
+    if (l.teach && l.teach.length) { S.screen = 'teach'; render(); return; }
+    S.screen = 'lesson';
+    initEx(0);
+  }
   // Sai da tela "aprenda" e começa os exercícios.
   function beginExercises() {
     S.screen = 'lesson';
-    render();
-    var ex0 = S.activeExercises[0];
-    if (ex0.audioEs) speak(ex0.audioEs); else if ((ex0.type === 'speak' || ex0.type === 'pic') && ex0.es) speak(ex0.es);
+    initEx(0);
   }
 
   // ---- Desafio diário ----
@@ -1482,7 +1544,7 @@
     var exs = buildDaily();
     if (!exs.length) { toast('Conclua uma lição para liberar o desafio'); return; }
     Object.assign(S, {
-      screen: 'lesson', cur: -1, daily: true, review: false, replay: false, activeExercises: exs, correct: 0, skipped: 0, exIndex: 0,
+      screen: 'lesson', cur: -1, sit: null, daily: true, review: false, replay: false, activeExercises: exs, correct: 0, skipped: 0, exIndex: 0,
       selected: null, checked: false, lastOk: false, bank: buildBank(exs[0]), answer: [], speakStatus: 'idle', speakHeard: '', speakHits: null, speakAcc: 0, speakAwarded: false, matchSelLeft: null, matchDone: [], matchOrderR: exs[0].type === 'match' ? shuffledIdx(exs[0].pairs.length) : null, optOrder: initOptOrder(exs[0]), dialogTurn: 0, dialogAllOk: true, dialogPath: [],
     });
     render();
@@ -1524,7 +1586,7 @@
     var exs = practice ? practiceSet() : srsDue().slice(0, 10).map(function (id) { return EX_BY_ID[id]; });
     if (!exs.length) { toast('Nada para revisar agora 🙌'); return; }
     Object.assign(S, {
-      screen: 'lesson', cur: -2, daily: false, review: true, replay: false, activeExercises: exs, correct: 0, skipped: 0, exIndex: 0,
+      screen: 'lesson', cur: -2, sit: null, daily: false, review: true, replay: false, activeExercises: exs, correct: 0, skipped: 0, exIndex: 0,
       selected: null, checked: false, lastOk: false, bank: buildBank(exs[0]), answer: [], speakStatus: 'idle', speakHeard: '', speakHits: null, speakAcc: 0, speakAwarded: false, matchSelLeft: null, matchDone: [], matchOrderR: exs[0].type === 'match' ? shuffledIdx(exs[0].pairs.length) : null, optOrder: initOptOrder(exs[0]), dialogTurn: 0, dialogAllOk: true, dialogPath: [],
     });
     render();
@@ -1609,7 +1671,7 @@
       } else {
         gained = 15 + S.correct * 5;
         gems = 3 + S.correct;
-        if (S.replay) { // refazer rende metade (revisão)
+        if (S.replay || (S.sit && S.sitDone[S.sit])) { // refazer rende metade (revisão)
           gained = Math.max(5, Math.round(gained / 2));
           gems = Math.max(1, Math.round(gems / 2));
         }
@@ -1655,7 +1717,16 @@
   }
   function finishLesson() {
     var completedLevel = -1;
-    var won = (S.daily || S.review || S.replay) ? rewardHearts() : '';
+    var won = !heartsAtStake() ? rewardHearts() : '';
+    if (S.sit) {
+      awardXp(S.gainedXp, S.gainedGems);
+      creditGoalIfMet();
+      S.sitDone[S.sit] = todayStr();
+      S.sit = null;
+      set({ screen: 'situations' });
+      setTimeout(function () { toast('Situação treinada! +' + S.gainedXp + ' XP' + won); }, 350);
+      return;
+    }
     if (S.daily) {
       // desafio diário: recompensa, marca o dia, sem mexer no progresso
       awardXp(S.gainedXp, S.gainedGems);
@@ -1719,6 +1790,13 @@
         set({ name: nm, obStep: 2 });
         break;
       }
+      case 'obTrip': {
+        var when = document.getElementById('ob-trip').value;
+        if (!when) { toast('Escolha a data ou toque em “Ainda não sei”'); break; }
+        set({ trip: when, obStep: 3 });
+        break;
+      }
+      case 'obTripSkip': set({ trip: null, obStep: 3 }); break;
       case 'obGoal': set({ obGoal: parseInt(t.getAttribute('data-xp'), 10) }); break;
       case 'obFinish':
         set({ onboarded: true, dailyGoalXp: S.obGoal, screen: 'home', obStep: 0 });
@@ -1737,6 +1815,11 @@
       case 'start': startLesson(parseInt(t.getAttribute('data-gi'), 10)); break;
       case 'goHome': set({ screen: 'home', homeLevel: null }); break;
       case 'goProfile': set({ screen: 'profile' }); break;
+      case 'goSituations': set({ screen: 'situations' }); break;
+      case 'startSit': startSituation(t.getAttribute('data-id')); break;
+      case 'editTrip':
+        ask({ title: 'Quando você viaja?', type: 'date', input: S.trip || '', ok: 'SALVAR', text: 'Deixe em branco se ainda não sabe.', then: function (v) { set({ trip: v || null }); } });
+        break;
       case 'goGuide': set({ screen: 'guide' }); break;
       case 'goLevels': set({ screen: 'levels' }); break;
       case 'guideTab': set({ guideTab: t.getAttribute('data-tab') }); break;
@@ -1762,7 +1845,7 @@
       case 'close': {
         var kept = S.screen === 'lesson' && heartsAtStake() && savedAt(S.cur) > 0;
         S.pending = null;
-        set({ screen: 'home', homeLevel: null, daily: false, review: false, replay: false });
+        set({ screen: S.sit ? 'situations' : 'home', sit: null, homeLevel: null, daily: false, review: false, replay: false });
         if (kept) toast('Lição salva. Continue quando quiser 👍');
         break;
       }
@@ -1835,7 +1918,7 @@
         ask({ title: 'Reiniciar todo o progresso?', text: 'Você perde lições, XP e conquistas. Não dá para desfazer.', ok: 'REINICIAR', danger: true, then: function () {
           try { localStorage.removeItem(STORE_KEY); } catch (err) {}
           var d = defaults();
-          Object.assign(S, d, { screen: 'onboarding', obStep: 0, obGoal: d.dailyGoalXp, cur: null, exIndex: 0, correct: 0, gainedXp: 0, bank: [], answer: [], selected: null, checked: false });
+          Object.assign(S, d, { screen: 'onboarding', obStep: 0, obGoal: d.dailyGoalXp, cur: null, sit: null, exIndex: 0, correct: 0, gainedXp: 0, bank: [], answer: [], selected: null, checked: false });
           persist(); render();
         } });
         break;

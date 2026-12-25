@@ -16,6 +16,11 @@
     return dayStr(new Date(p[0], p[1] - 1, p[2] + n, 12).getTime());
   }
 
+  function daysBetween(a, b) {
+    var ms = function (d) { var p = d.split('-').map(Number); return Date.UTC(p[0], p[1] - 1, p[2]); };
+    return Math.round((ms(b) - ms(a)) / 86400000);
+  }
+
   // A ofensiva vale enquanto a meta foi batida hoje ou ontem.
   function streakNow(streak, goalMetDate, today) {
     if (!streak || !goalMetDate) return 0;
@@ -32,7 +37,7 @@
     return { hearts: h, ts: h >= max ? now : from + gained * every };
   }
 
-  var api = { dayStr: dayStr, addDays: addDays, streakNow: streakNow, regen: regen };
+  var api = { dayStr: dayStr, addDays: addDays, daysBetween: daysBetween, streakNow: streakNow, regen: regen };
   root.CAMINO_CORE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

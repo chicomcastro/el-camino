@@ -70,13 +70,14 @@ test('trocar o nome e reiniciar usam a janela do app', async ({ page }) => {
 test('sem barreiras WCAG AA nas telas principais', async ({ page }) => {
   test.setTimeout(120_000);
   await open(page, null);
-  for (const [n, next] of [['boas-vindas', 'obNext'], ['nome', 'obName'], ['meta', 'obFinish']]) {
+  for (const [n, next] of [['boas-vindas', 'obNext'], ['nome', 'obName'], ['viagem', 'obTripSkip'], ['meta', 'obFinish']]) {
     await semBarreiras(page, n);
     if (n === 'nome') await page.fill('#ob-name', 'Ana');
     await act(page, next).click();
   }
   await semBarreiras(page, 'início');
   await act(page, 'goLevels').click(); await semBarreiras(page, 'níveis'); await act(page, 'goHome').click();
+  await act(page, 'goSituations').click(); await semBarreiras(page, 'situações');
   await act(page, 'goGuide').click(); await semBarreiras(page, 'versículos');
   await page.locator('[data-tab="pocket"]').click(); await semBarreiras(page, 'frases');
   await act(page, 'goProfile').click(); await semBarreiras(page, 'perfil'); await act(page, 'goHome').click();

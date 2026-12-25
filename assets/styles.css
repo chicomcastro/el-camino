@@ -654,3 +654,13 @@ a { touch-action: manipulation; }
 .sheet .ob-input { max-width: none; margin-top: 16px; }
 .sheet .btn-3d { margin: 18px 0 8px; }
 .dlg-row.me .dlg-pt { color: inherit; }
+
+/* ---------- v2: situações ---------- */
+.page-t { font-size: 22px; font-weight: 800; }
+.page-s { margin-top: 4px; font-size: 14px; line-height: 1.45; color: var(--c-ink-2); }
+.sit-group { margin: 22px 0 10px; font-size: 15px; font-weight: 800; }
+.sit { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin-bottom: 8px; padding: 8px 12px 8px 10px; text-align: left; background: #fff; border: 1px solid #E1E6EF; border-radius: 14px; cursor: pointer; }
+.sit:active { background: #F7FAFF; }
+.sit .d-ic { display: flex; flex: 0 0 42px; height: 42px; align-items: center; justify-content: center; border-radius: 12px; }
+.sit-t { flex: 1; font-size: 15px; font-weight: 700; color: var(--c-ink); }
+.sit-ok { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: #0C7C22; }
