@@ -142,7 +142,16 @@ if (!DATA || !ICONS) {
   // Explicações de erro (assets/why.js)
   (0, eval)(readFileSync(join(ROOT, 'assets', 'why.js'), 'utf8'));
   const exIds = new Set();
-  const all = DATA.levels.flatMap((lv) => lv.modules.flatMap((mo) => mo.lessons));
+  (0, eval)(readFileSync(join(ROOT, 'assets', 'situations.js'), 'utf8'));
+  const SITS = globalThis.window.CAMINO_SITUATIONS;
+  const trail = DATA.levels.flatMap((lv) => lv.modules.flatMap((mo) => mo.lessons));
+  SITS.extra.forEach((l) => { if (lessonIds.has(l.id)) fail(`situação com id repetido: ${l.id}`); l.exercises.forEach((ex, i) => checkExercise(ex, `${l.id}#${i} (${ex.type})`)); });
+  const all = trail.concat(SITS.extra);
+  const known = new Set(all.map((l) => l.id));
+  const listed = SITS.groups.flatMap((g) => g.items);
+  [...listed, ...SITS.trip].forEach((id) => { if (!known.has(id)) fail(`situação inexistente: ${id}`); });
+  if (new Set(listed).size !== listed.length) fail('situação listada em dois grupos');
+  SITS.groups.forEach((g) => { if (!ICONS[g.icon]) fail(`situações: ícone inexistente "${g.icon}"`); });
   all.forEach((l) => l.exercises.forEach((_, i) => exIds.add(`${l.id}#${i}`)));
   for (const [id, text] of Object.entries(globalThis.window.CAMINO_WHY)) {
     if (!exIds.has(id)) fail(`why.js: exercício inexistente "${id}"`);

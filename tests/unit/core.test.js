@@ -27,3 +27,8 @@ test('vidas regeneram no ritmo certo e guardam o tempo que sobrou', () => {
   assert.deepEqual(C.regen(3, 1, 1 + 500 * m, 5, 20 * m), { hearts: 5, ts: 1 + 500 * m });
   assert.deepEqual(C.regen(2, 900 * m, 10 * m, 5, 20 * m), { hearts: 2, ts: 10 * m });
 });
+test('dias até a viagem', () => {
+  assert.equal(C.daysBetween('2026-12-25', '2027-01-06'), 12);
+  assert.equal(C.daysBetween('2026-12-25', '2026-12-25'), 0);
+  assert.equal(C.daysBetween('2026-12-25', '2026-12-20'), -5);
+});

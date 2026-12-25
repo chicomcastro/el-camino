@@ -5,6 +5,7 @@ test('primeira visita: do onboarding à primeira lição concluída', async ({ p
   await act(page, 'obNext').click();
   await page.fill('#ob-name', 'Ana');
   await act(page, 'obName').click();
+  await act(page, 'obTripSkip').click();
   await act(page, 'obFinish').click();
   await expect(page.getByText('¡Hola, Ana!')).toBeVisible();
   const all = await lessons(page);

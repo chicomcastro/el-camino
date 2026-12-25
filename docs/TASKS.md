@@ -10,7 +10,7 @@ com squash, o PR seguinte entra em conflito.
 | 3 | Lição: erro explicado, retomada e vidas | Pronta |
 | 4 | Início mais simples, trilha com nomes e acessibilidade | Pronta |
 | 5 | Conteúdo: alternativas equilibradas e explicações | Pronta |
-| 6 | Situações abertas e data da viagem | A fazer |
+| 6 | Situações abertas e data da viagem | Pronta |
 | 7 | Uso offline | A fazer |
 | 8 | Meu testemunho | A fazer |
 | 9 | Diálogo falado | A fazer |
