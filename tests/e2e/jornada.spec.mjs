@@ -35,6 +35,8 @@ test('todas as lições da trilha podem ser concluídas', async ({ page }) => {
 test('Bolso e Perfil abrem pela navegação', async ({ page }) => {
   await open(page, student({ progress: 3, totalXp: 120 }));
   await act(page, 'goGuide').click();
+  await expect(page.getByText('Que Dios te bendiga')).toBeVisible();
+  await page.locator('[data-tab="verses"]').click();
   await expect(page.getByText('Juan 3:16')).toBeVisible();
   await act(page, 'goProfile').click();
   await expect(page.getByText('Conquistas')).toBeVisible();
