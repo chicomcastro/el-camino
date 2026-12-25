@@ -6,13 +6,16 @@
 (function () {
   'use strict';
 
-  var DATA = window.CAMINO_DATA;
+  var COURSE = window.CAMINO_COURSE;      // idioma em estudo
+  var COURSES = window.CAMINO_COURSES;
+  var TXT = COURSE.txt;
+  var DATA = COURSE.data;
   var IC = window.CAMINO_ICONS;
   var CORE = window.CAMINO_CORE;
-  var SITS = window.CAMINO_SITUATIONS;
-  var STORY = window.CAMINO_TESTIMONY;
-  var PLACES = window.CAMINO_PLACES;
-  var STORE_KEY = 'camino.v1';
+  var SITS = COURSE.situations;
+  var STORY = COURSE.testimony;
+  var PLACES = COURSE.places;
+  var STORE_KEY = COURSE.key;
 
   var HEARTS_MAX = 5;
   var HEARTS_REGEN_MS = 20 * 60 * 1000; // 1 vida a cada 20 min
@@ -98,6 +101,7 @@
       trip: null,           // data da viagem: 'AAAA-MM-DD'
       talk: false,          // responder aos diálogos falando?
       story: null,          // meu testemunho: { voice: 0|1, picks: { antes: [ids]… } }
+      newsDay: null,        // dia em que o aviso do inglês apareceu ('done' = não mostrar)
       uid: null,            // identifica o aluno na turma (criado ao compartilhar)
       group: {},            // turma que este aparelho acompanha: { uid: membro }
       session: null,        // lição interrompida: { id, ex, correct, skipped }
@@ -124,7 +128,7 @@
       goalMetDate: S.goalMetDate,
       hearts: S.hearts, heartsTs: S.heartsTs, streak: S.streak, bestStreak: S.bestStreak, lastActive: S.lastActive,
       srs: S.srs, session: S.session, sitDone: S.sitDone, trip: S.trip, place: S.place, story: S.story, talk: S.talk,
-      uid: S.uid, group: S.group,
+      uid: S.uid, group: S.group, newsDay: S.newsDay,
     };
   }
   function persist() {
@@ -150,7 +154,7 @@
   // runtime (não persiste)
   S.screen = S.onboarded ? 'home' : 'onboarding';
   S.goalJustMet = false; // meta diária acabou de ser batida? (comemoração)
-  S.obStep = 0;       // passo do onboarding
+  S.obStep = window.CAMINO_COURSE_CHOSEN ? 1 : 0;       // passo do onboarding
   S.obGoal = S.dailyGoalXp; // seleção temporária de meta no onboarding
   S.homeLevel = null; // nível em foco na home (null = nível atual)
   S.guideTab = 'pocket'; // aba "Bolso": 'pocket' | 'verses' | 'story'
@@ -202,9 +206,12 @@
     });
   });
   function localizeDialogs() {
-    var p = place() || PLACES.list.find(function (x) { return x.id === 'ES'; });
-    var es = function (s) { return s.replace('tres euros', p.cafe[0]).replace('diez euros', p.taxi[0]).replace(/euros/g, p.coin[0]); };
-    var pt = function (s) { return s.replace('três euros', p.cafe[1]).replace('dez euros', p.taxi[1]).replace(/euros/g, p.coin[1]); };
+    var p = place() || PLACES.list.find(function (x) { return x.id === PLACES.home; });
+    var home = PLACES.list.find(function (x) { return x.id === PLACES.home; });
+    var swap = function (i) {
+      return function (s) { return s.replace(home.cafe[i], p.cafe[i]).replace(home.taxi[i], p.taxi[i]).split(home.coin[i]).join(p.coin[i]); };
+    };
+    var es = swap(0), pt = swap(1);
     TURNS.forEach(function (o) {
       o.t.npc = es(o.npc); o.t.npcPt = pt(o.npcPt); o.t.options = o.options.map(es); o.t.optionsPt = o.optionsPt.map(pt);
     });
@@ -307,10 +314,12 @@
     if (step === 0) {
       html += '<div class="ob-body">' +
         '<div class="pop" style="margin-bottom:8px;">' + mascot(150, 'happy') + '</div>' +
-        '<h1 class="ob-title">¡Hola! Eu sou a Paloma 🕊️</h1>' +
-        '<p class="ob-text">Vou te acompanhar nessa jornada para você se virar em espanhol na viagem, puxar conversa com estranhos e compartilhar sua fé. Bora começar?</p>' +
+        '<h1 class="ob-title">Olá! Eu sou a Paloma 🕊️</h1>' +
+        '<p class="ob-text">Vou te ajudar a se virar na viagem, puxar conversa e compartilhar sua fé. <b>O que você quer aprender?</b></p>' +
         '</div>' +
-        '<div class="ob-cta"><button class="btn-3d" data-act="obNext" style="background:#0C7C22;box-shadow:0 4px 0 #075416;">VAMOS!</button></div>';
+        '<div class="ob-cta ob-two">' + Object.keys(COURSES).map(function (id) {
+          return '<button class="btn-3d go" data-act="obCourse" data-id="' + id + '">' + COURSES[id].title.toUpperCase() + '</button>';
+        }).join('') + '<p class="page-s">Dá para trocar quando quiser.</p></div>';
     } else if (step === 1) {
       html += '<div class="ob-body">' +
         '<div style="margin-bottom:6px;">' + mascot(96, 'happy') + '</div>' +
@@ -324,7 +333,7 @@
       html += '<div class="ob-body">' +
         '<div style="margin-bottom:6px;">' + mascot(96, 'happy') + '</div>' +
         '<h1 class="ob-title">Para onde você vai?</h1>' +
-        '<p class="ob-text">Eu uso o espanhol de lá e mostro primeiro o que você vai precisar.</p>' +
+        '<p class="ob-text">Eu uso o ' + COURSE.name + ' de lá e mostro primeiro o que você vai precisar.</p>' +
         '<label class="ob-label" for="ob-place">País</label>' +
         '<select id="ob-place" class="ob-input">' + placeOptions(S.place) + '</select>' +
         '<label class="ob-label" for="ob-trip">Data da viagem</label>' +
@@ -354,10 +363,30 @@
   function topbar() {
     var st = currentStreak();
     return '<div class="topbar">' +
-      '<div class="where">' + (place() ? '<span aria-hidden="true">' + place().flag + '</span> ' + esc(place().name) : 'Camino') + '</div>' +
+      '<button class="where" data-act="askCourse" aria-label="' + COURSE.title + (place() ? ', destino ' + esc(place().name) : '') + '. Trocar idioma">' +
+      (place() ? '<span aria-hidden="true">' + place().flag + '</span> ' : '') + COURSE.title + svg('M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z', 20, '#5C667B') + '</button>' +
       '<div class="pill streak" role="img" aria-label="Ofensiva: ' + st + (st === 1 ? ' dia' : ' dias') + '">' + svg(IC.flame, 15, '#E8730C') + '<span>' + st + '</span></div>' +
       '<div class="pill medals" role="img" aria-label="Vidas: ' + S.hearts + ' de ' + HEARTS_MAX + '">' + svg(IC.heart, 15, '#D32536') + '<span>' + S.hearts + '</span></div>' +
       '</div>';
+  }
+
+  // ---- Trocar de curso ----
+  function readState(id) { try { return JSON.parse(localStorage.getItem(COURSES[id].key)) || {}; } catch (e) { return {}; } }
+  function otherIds() { return Object.keys(COURSES).filter(function (id) { return id !== COURSE.id; }); }
+  function chooseCourse(id) { try { localStorage.setItem('camino.course', id); } catch (e) {} }
+  function switchCourse(id) {
+    persist();
+    try { localStorage.setItem(COURSES[id].key, JSON.stringify(CORE.withShared(readState(id), snapshot()))); } catch (e) { toast('Não consegui trocar de idioma neste navegador'); return; }
+    chooseCourse(id);
+    location.reload();
+  }
+  function askCourse() {
+    S.newsDay = 'done'; persist();
+    ask({ title: 'O que você quer estudar agora?', text: 'Cada idioma guarda o seu lugar. A meta e a ofensiva são as mesmas.', then: function (id) { if (id && id !== COURSE.id) switchCourse(id); },
+      choices: Object.keys(COURSES).map(function (id) {
+        var n = id === COURSE.id ? S.progress : (readState(id).progress || 0);
+        return { v: id, label: COURSES[id].title, sub: n ? plural(n, 'lição feita', 'lições feitas') : 'Começar do zero', on: id === COURSE.id };
+      }) });
   }
 
   var CHEVRON = 'M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z';
@@ -374,21 +403,23 @@
     var met = S.xpToday >= goal;
     var next = TRAIL[S.progress];
     var html = '<section class="hero"><div class="hero-top"><div class="mascot">' + mascot(56, 'happy') + '</div>' +
-      '<div class="hero-mid"><h1 class="t1">¡Hola, ' + esc(S.name) + '!</h1>' +
+      '<div class="hero-mid"><h1 class="t1">' + esc(TXT.hi(S.name)) + '</h1>' +
       '<div class="t2">' + (met ? 'Meta de hoje concluída 🎉' : S.xpToday + ' de ' + goal + ' XP hoje') + '</div>' +
       '<div class="goalbar" role="progressbar" aria-label="Meta de hoje" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + pct + '%;"></i></div></div></div>';
     if (next) {
       html += '<div class="hero-next">Próxima lição: <b>' + esc(next.lesson.title) + '</b></div>' +
         '<button class="btn-3d go" data-act="start" data-gi="' + S.progress + '">' + (savedAt(S.progress) ? 'CONTINUAR' : 'COMEÇAR') + '</button>';
     } else {
-      html += '<div class="hero-next">Você concluiu a trilha inteira. ¡Felicidades!</div>' +
+      html += '<div class="hero-next">Você concluiu a trilha inteira. ' + TXT.congrats + '</div>' +
         '<button class="btn-3d go" data-act="practice">REVISAR</button>';
     }
     html += '</section>';
 
     var due = srsDue().length;
     var days = daysToTrip(), sit = days != null && days >= 0 && days <= 30 ? nextTripSituation() : null;
-    if (sit) {
+    if (S.newsDay && S.newsDay === todayStr()) {
+      html += suggestion('askCourse', IC.earth, '#6A1FC7', '#F5F0FF', 'Novidade: agora tem inglês', 'Toque para conhecer. Seu ' + COURSE.name + ' continua aqui');
+    } else if (sit) {
       html += suggestion('startSit" data-id="' + sit.id, IC.plane, '#2B63D4', '#E5EEFF',
         days === 0 ? 'É hoje! Boa viagem' : (days === 1 ? 'Falta 1 dia para a viagem' : 'Faltam ' + days + ' dias para a viagem'),
         'Treine agora: ' + esc(sit.title));
@@ -550,8 +581,8 @@
       '<div class="lu-kicker" style="color:' + lv.accent + ';">NÍVEL CONCLUÍDO</div>' +
       '<h1>' + esc(lv.name) + ' ✓</h1>' +
       '<div class="sub">' + (next
-        ? 'Você desbloqueou o nível <b>' + esc(next.name) + '</b>. ¡Vamos en serio!'
-        : 'Você concluiu toda a trilha do Camino. ¡Felicidades, ' + esc(S.name) + '!') + '</div>' +
+        ? 'Você desbloqueou o nível <b>' + esc(next.name) + '</b>. ' + TXT.next
+        : 'Você concluiu toda a trilha, ' + esc(S.name) + '. ' + TXT.congrats) + '</div>' +
       '</div>' +
       '<div class="verify-wrap" style="position:relative;z-index:1;">' +
       '<button class="btn-3d" data-act="finishLevelUp" style="background:' + lv.accent + ';box-shadow:0 4px 0 ' + lv.accentDk + ';">' +
@@ -624,7 +655,7 @@
 
   // Explica o erro em até duas frases: o que a resposta certa quer dizer e o que foi marcado.
   function whyWrong(ex) {
-    var why = (window.CAMINO_WHY || {})[EX_ID_OF.get(ex)];
+    var why = COURSE.why[EX_ID_OF.get(ex)];
     if (why) return why;
     var out = [];
     var opts = ex.options, right = ex.correct;
@@ -654,7 +685,7 @@
 
   // As alternativas estão em espanhol? (então cabe botão de ouvir cada uma)
   function optionsAreSpanish(ex) {
-    if (ex.optionsLang) return ex.optionsLang === 'es';
+    if (ex.optionsLang) return ex.optionsLang !== 'pt';
     if (ex.type === 'cloze' || ex.type === 'emoji') return true;
     if (ex.type === 'mcq') return !/signific|portugu/i.test(ex.prompt || '');
     return false;
@@ -674,7 +705,7 @@
       } else if (i === S.selected) { bg = '#E5EEFF'; border = '#2B63D4'; color = '#0D378C'; } // selecionado = azul (não "errado")
       html += '<div class="opt-row">';
       html += '<button class="opt" ' + (S.checked ? 'disabled' : 'data-act="select" data-i="' + i + '" aria-pressed="' + (i === S.selected) + '"') +
-        (spk ? ' lang="es"' : '') + ' style="background:' + bg + ';border-color:' + border + ';"><span style="color:' + color + ';">' +
+        (spk ? ' lang="' + COURSE.lang + '"' : '') + ' style="background:' + bg + ';border-color:' + border + ';"><span style="color:' + color + ';">' +
         esc(text) + '</span></button>';
       if (spk) html += '<button class="opt-audio" data-act="speakOpt" data-text="' + esc(text) + '" aria-label="Ouvir: ' + esc(text) + '">' + svg(SPEAKER_PATH, 18, '#8337EC') + '</button>';
       html += '</div>';
@@ -698,11 +729,11 @@
   function viewTalk(turn) {
     var on = S.speakStatus === 'listening';
     var ideas = goodAnswers(turn).map(function (i) { return '“' + esc(turn.optionsPt[i]) + '”'; }).join(' ou ');
-    return talkSwitch() + '<div class="talk"><p class="talk-idea">Diga em espanhol:<b>' + ideas + '</b></p>' +
+    return talkSwitch() + '<div class="talk"><p class="talk-idea">Diga em ' + COURSE.name + ':<b>' + ideas + '</b></p>' +
       '<button class="mic' + (on ? ' on' : '') + '" aria-label="Falar" data-act="micStart">' + svg('M12,2A3,3 0 0,1 15,5V11A3,3 0 0,1 9,11V5A3,3 0 0,1 12,2M19,11C19,14.53 16.39,17.44 13,17.93V21H11V17.93C7.61,17.44 5,14.53 5,11H7A5,5 0 0,0 12,16A5,5 0 0,0 17,11H19Z', 36, '#fff') + '</button>' +
       '<div class="mic-label" role="status">' + (on ? 'Ouvindo… fale agora' : (S.speakHeard ? 'Ouvi “' + esc(S.speakHeard) + '”. Tente de novo.' : 'Toque e fale')) + '</div>' +
       (S.talkOpen ? '<div class="talk-help">' + goodAnswers(turn).map(function (i) {
-        return '<button class="pocket-item" data-act="speakOpt" data-text="' + esc(turn.options[i]) + '"><span class="pi-tx pi-es" lang="es">' + esc(turn.options[i]) + '</span>' + svg(SPEAKER_PATH, 18, '#8337EC') + '</button>';
+        return '<button class="pocket-item" data-act="speakOpt" data-text="' + esc(turn.options[i]) + '"><span class="pi-tx pi-es" lang="' + COURSE.lang + '">' + esc(turn.options[i]) + '</span>' + svg(SPEAKER_PATH, 18, '#8337EC') + '</button>';
       }).join('') + '</div>' : '<button class="speak-skip" data-act="talkHelp">Ver como se diz</button>') + '</div>';
   }
   // Compara a fala com as respostas do turno. Fala diferente não custa vida: pede de novo.
@@ -758,7 +789,7 @@
       html += '<div class="audio"><button class="play" data-act="speak" aria-label="Ouvir">' +
         svg('M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23M16.5,12C16.5,10.23 15.5,8.71 14,7.97V16C15.5,15.29 16.5,13.76 16.5,12M3,9V15H7L12,20V4L7,9H3Z', 30, '#fff') + '</button>';
       html += '<div style="flex:1;">';
-      if (!ex.dictation) html += '<div class="es" lang="es">' + esc(ex.audioEs) + '</div>';
+      if (!ex.dictation) html += '<div class="es" lang="' + COURSE.lang + '">' + esc(ex.audioEs) + '</div>';
       else html += '<div class="hint">Toque para ouvir e monte a frase abaixo</div>';
       html += '<div class="wave">' +
         '<i style="height:11px;"></i><i style="height:20px;background:#B88DFF;"></i><i style="height:14px;"></i>' +
@@ -815,7 +846,7 @@
     if (isPic) {
       var spkP = 'M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23M16.5,12C16.5,10.23 15.5,8.71 14,7.97V16C15.5,15.29 16.5,13.76 16.5,12M3,9V15H7L12,20V4L7,9H3Z';
       html += '<div class="pic-word"><button class="play sm" data-act="speak" aria-label="Ouvir">' + svg(spkP, 26, '#fff') + '</button>' +
-        '<div class="es" lang="es">' + esc(ex.es) + '</div></div>';
+        '<div class="es" lang="' + COURSE.lang + '">' + esc(ex.es) + '</div></div>';
       var pOrder = (S.optOrder && S.optOrder.length === ex.options.length) ? S.optOrder : ex.options.map(function (_, i) { return i; });
       html += '<div class="pic-grid">';
       pOrder.forEach(function (i) {
@@ -941,7 +972,7 @@
     if (S.checked) {
       var fg = S.lastOk ? '#08701A' : '#8E570B';
       var icon = S.lastOk ? IC.checkC : IC.alert;
-      var title = S.lastOk ? (isSpeak ? '¡Bien dicho!' : (isMatch ? '¡Perfecto!' : '¡Muy bien!')) : (isSpeak ? 'Continue praticando — imite o áudio' : (isDialog ? 'Quase! Veja uma boa resposta' : 'Quase! A resposta é'));
+      var title = S.lastOk ? (isSpeak ? TXT.said : (isMatch ? TXT.match : TXT.good)) : (isSpeak ? 'Continue praticando — imite o áudio' : (isDialog ? 'Quase! Veja uma boa resposta' : 'Quase! A resposta é'));
       html += '<div class="feedback" style="background:' + footerBg + ';">' +
         '<div class="ttl" style="color:' + fg + ';">' + svg(icon, 22, fg) + '<span>' + title + '</span></div>' +
         (correctAnswer ? '<div class="msg" style="color:' + fg + ';">' + esc(correctAnswer) + '</div>' : '') +
@@ -993,7 +1024,7 @@
     html += '</div>';
 
     html += '<div class="center"><div class="pop">' + mascot(132, 'happy') + '</div>' +
-      '<h1>' + (S.daily ? '¡Desafío completado!' : (S.sit || S.training ? '¡Muy bien!' : (S.review || S.replay) ? '¡Repaso completado!' : '¡Lección completada!')) + '</h1>' +
+      '<h1>' + (S.daily ? TXT.daily : (S.sit || S.training ? TXT.good : (S.review || S.replay) ? TXT.review : TXT.lesson)) + '</h1>' +
       '<div class="sub">Você acertou ' + S.correct + ' de ' + gradable + ' · siga firme na missão!</div>' +
       '<div class="stat-cards">' +
       '<div class="stat-card" style="border-color:#FFE8C9;"><div class="cap" style="background:#94590B;">XP GANHO</div>' +
@@ -1022,7 +1053,7 @@
       '<div class="badge-heart">' +
       svg('M12.1,18.55L12,18.65L11.89,18.55C7.14,14.24 4,11.39 4,8.5C4,6.5 5.5,5 7.5,5C9.04,5 10.54,6 11.07,7.36H12.93C13.46,6 14.96,5 16.5,5C18.5,5 20,6.5 20,8.5C20,11.39 16.86,14.24 12.1,18.55M16.5,3C14.76,3 13.09,3.81 12,5.08C10.91,3.81 9.24,3 7.5,3C4.42,3 2,5.41 2,8.5C2,12.27 5.4,15.36 10.55,20.03L12,21.35L13.45,20.03C18.6,15.36 22,12.27 22,8.5C22,5.41 19.58,3 16.5,3M9.1,8L8,9.1L10.9,12L8,14.9L9.1,16L12,13.1L14.9,16L16,14.9L13.1,12L16,9.1L14.9,8L12,10.9L9.1,8Z', 22, '#D32536') +
       '</div></div>' +
-      '<h1>¡Te quedaste sin vidas!</h1>' +
+      '<h1>' + TXT.noLives + '</h1>' +
       '<div class="sub">' + (S.hearts > 0 ? 'Você já recuperou ' + S.hearts + (S.hearts === 1 ? ' vida.' : ' vidas.') + ' Pode continuar!'
         : 'A próxima vida chega em cerca de ' + minutesToHeart() + ' min. Ou ganhe ' + PRACTICE_HEARTS + ' agora, revisando o que você já viu.') + '</div>' +
       '<div class="hearts-row">';
@@ -1112,6 +1143,10 @@
       '<div class="pref-txt"><span class="pref-t">Nome</span>' +
       '<span class="pref-s">' + esc(name) + '</span></div>' +
       svg('M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z', 22, '#C2CADB') + '</button>' +
+      '<button class="pref-row" data-act="askCourse">' +
+      '<div class="pref-ic" style="background:#F5F0FF;">' + svg(IC.earth, 20, '#6A1FC7') + '</div>' +
+      '<div class="pref-txt"><span class="pref-t">Idioma</span><span class="pref-s">' + COURSE.title + '</span></div>' +
+      svg(CHEVRON, 22, '#5C667B') + '</button>' +
       '<button class="pref-row" data-act="editPlace">' +
       '<div class="pref-ic" style="background:#E5EEFF;">' + svg(IC.map, 20, '#2B63D4') + '</div>' +
       '<div class="pref-txt"><span class="pref-t">Destino</span>' +
@@ -1165,13 +1200,13 @@
   }
   function viewStory() {
     if (!S.story) {
-      return '<div class="story-empty">' + mascot(96, 'happy') + '<h2>Conte a sua história em espanhol</h2>' +
-        '<p>Responda a quatro perguntas em português. Eu monto o texto em espanhol para você ouvir e treinar.</p>' +
+      return '<div class="story-empty">' + mascot(96, 'happy') + '<h2>Conte a sua história em ' + COURSE.name + '</h2>' +
+        '<p>Responda a quatro perguntas em português. Eu monto o texto em ' + COURSE.name + ' para você ouvir e treinar.</p>' +
         '<button class="btn-3d go" data-act="storyStart">MONTAR MEU TESTEMUNHO</button></div>';
     }
     var html = '<div class="story-card">';
     storyLines(S.story).forEach(function (l) {
-      html += '<button class="story-line" data-act="speakText" data-text="' + esc(l.es) + '"><span class="es" lang="es">' + esc(l.es) + '</span>' +
+      html += '<button class="story-line" data-act="speakText" data-text="' + esc(l.es) + '"><span class="es" lang="' + COURSE.lang + '">' + esc(l.es) + '</span>' +
         '<span class="pt">' + esc(l.pt) + '</span></button>';
     });
     return html + '</div><button class="btn-3d go" data-act="storyTrain">TREINAR EM VOZ ALTA</button>' +
@@ -1190,18 +1225,19 @@
       html += '<button class="opt pick' + (on ? ' on' : '') + '" data-act="storyPick" data-id="' + o.id + '" aria-pressed="' + on + '"><span>' + esc(o.pt) + '</span>' + (on ? svg(IC.checkC, 20, '#2B63D4') : '') + '</button>';
     });
     html += '</div>';
-    if (d.step === 0) {
+    var gendered = STORY.some(function (p) { return p.options.some(function (o) { return Array.isArray(o.es); }); });
+    if (d.step === 0 && gendered) {
       html += '<div class="voice"><span id="voice-l">Você fala como</span><div class="seg" role="group" aria-labelledby="voice-l">' + ['homem', 'mulher'].map(function (v, i) {
         return '<button class="seg-btn ' + (d.voice === i ? 'on' : '') + '" aria-pressed="' + (d.voice === i) + '" data-act="storyVoice" data-i="' + i + '">' + v + '</button>';
       }).join('') + '</div></div>';
     }
     return html + '</div><div class="footer"><div class="verify-wrap"><button class="btn-3d' + (picks.length ? ' go' : '') + '" ' +
-      (picks.length ? 'data-act="storyNext"' : 'disabled style="background:#E3E8F1;color:#5C667B;"') + '>' + (d.step === STORY.length - 1 ? 'VER EM ESPANHOL' : 'CONTINUAR') + '</button></div></div>';
+      (picks.length ? 'data-act="storyNext"' : 'disabled style="background:#E3E8F1;color:#5C667B;"') + '>' + (d.step === STORY.length - 1 ? 'VER EM ' + COURSE.name.toUpperCase() : 'CONTINUAR') + '</button></div></div>';
   }
 
   // ---- Guardar uma cópia e trazer de volta ----
   function saveBackup() {
-    var file = new File([CORE.pack({ kind: 'backup', data: snapshot() })], 'camino-' + todayStr() + '.txt', { type: 'text/plain' });
+    var file = new File([CORE.pack({ kind: 'backup', course: COURSE.id, data: snapshot(), others: otherIds().reduce(function (o, id) { o[id] = CORE.withShared(readState(id), snapshot()); return o; }, {}) })], 'camino-' + todayStr() + '.txt', { type: 'text/plain' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       navigator.share({ files: [file], title: 'Cópia do Camino' }).catch(function () {});
       return;
@@ -1213,23 +1249,44 @@
   }
   function readBackup(text) {
     var got = CORE.unpackAll(text).filter(function (x) { return x && x.kind === 'backup'; })[0];
-    var d = got && CORE.cleanBackup(got.data, { goals: GOALS.map(function (g) { return g.xp; }), lessons: TOTAL_LESSONS, hearts: HEARTS_MAX, places: PLACES.list.map(function (p) { return p.id; }) });
+    var clean = function (id, raw) {
+      var c = COURSES[id];
+      return CORE.cleanBackup(raw, { goals: GOALS.map(function (g) { return g.xp; }), hearts: HEARTS_MAX, places: c.places.list.map(function (p) { return p.id; }),
+        lessons: c.data.levels.reduce(function (n, l) { return n + l.modules.reduce(function (m, x) { return m + x.lessons.length; }, 0); }, 0) });
+    };
+    var main = got && (COURSES[got.course] ? got.course : 'es'); // cópia antiga: só havia espanhol
+    var d = got && clean(main, got.data);
     if (!d) { ask({ title: 'Não reconheci esse arquivo', text: 'Escolha o arquivo “camino-….txt” que você guardou.', ok: 'ENTENDI', then: function () {} }); return; }
-    ask({ title: 'Trazer o progresso de ' + d.name + '?', text: d.progress + ' lições e ' + fmt(d.totalXp) + ' XP. Isso substitui o que está neste aparelho.', ok: 'TRAZER DE VOLTA', then: function () {
-      Object.assign(S, defaults(), d, { screen: 'home', homeLevel: null });
-      localizeDialogs();
-      set({});
-      toast('Tudo de volta, ' + esc(S.name) + '!');
+    ask({ title: 'Trazer o progresso de ' + d.name + '?', text: plural(d.progress, 'lição', 'lições') + ' de ' + COURSES[main].name + ' e ' + fmt(d.totalXp) + ' XP. Isso substitui o que está neste aparelho.', ok: 'TRAZER DE VOLTA', then: function () {
+      try {
+        Object.keys(COURSES).forEach(function (id) {
+          var raw = id === main ? got.data : (got.others || {})[id];
+          var state = raw && clean(id, Object.assign({ progress: 0 }, raw));
+          if (state) localStorage.setItem(COURSES[id].key, JSON.stringify(state)); else localStorage.removeItem(COURSES[id].key);
+        });
+        chooseCourse(main);
+        sessionStorage.setItem('camino.toast', 'Tudo de volta, ' + d.name + '!');
+      } catch (e) { toast('Não consegui gravar neste navegador'); return; }
+      location.reload();
     } });
   }
 
   // ---- Turma: cada um envia o progresso, e o líder junta no aparelho dele ----
+  // Soma os dois cursos: para o líder, importa se a pessoa está praticando.
+  function totals() {
+    var out = { lessons: S.progress, sits: Object.keys(S.sitDone).length, langs: S.progress || Object.keys(S.sitDone).length ? [COURSE.id] : [] };
+    otherIds().forEach(function (id) {
+      var o = readState(id), l = o.progress || 0, s = Object.keys(o.sitDone || {}).length;
+      out.lessons += l; out.sits += s; if (l + s) out.langs.push(id);
+    });
+    return out;
+  }
   function myReport() {
     if (!S.uid) { S.uid = Array.from(crypto.getRandomValues(new Uint8Array(6)), function (b) { return b.toString(36); }).join('').slice(0, 12).padEnd(6, '0'); persist(); }
-    return CORE.pack({ kind: 'member', data: { id: S.uid, name: S.name, lessons: S.progress, sits: Object.keys(S.sitDone).length, last: S.lastActive, on: todayStr() } });
+    return CORE.pack({ kind: 'member', data: { id: S.uid, name: S.name, lessons: totals().lessons, sits: totals().sits, langs: totals().langs.sort(), last: S.lastActive, on: todayStr() } });
   }
   function shareReport() {
-    var text = S.name + ' no Camino: ' + plural(S.progress, 'lição', 'lições') + ' e ' + plural(Object.keys(S.sitDone).length, 'situação', 'situações') + '.\nPara ver na sua turma, toque: ' +
+    var text = S.name + ' no Camino: ' + plural(totals().lessons, 'lição', 'lições') + ' e ' + plural(totals().sits, 'situação', 'situações') + '.\nPara ver na sua turma, toque: ' +
       location.origin + location.pathname + '#turma=' + myReport();
     if (navigator.share) navigator.share({ text: text }).catch(function () {});
     else copyText(text, 'Copiado. Cole na conversa com o seu líder');
@@ -1257,7 +1314,7 @@
     list.forEach(function (m) {
       var d = idleDays(m), late = d == null || d >= 3;
       html += '<div class="member"><div class="mb-mid"><div class="mb-n">' + esc(m.name) + '</div>' +
-        '<div class="mb-s">' + plural(m.lessons, 'lição', 'lições') + ' · ' + plural(m.sits, 'situação', 'situações') + '</div>' +
+        '<div class="mb-s">' + plural(m.lessons, 'lição', 'lições') + ' · ' + plural(m.sits, 'situação', 'situações') + ((m.langs || []).length ? ' · ' + m.langs.map(function (l) { return COURSES[l].title; }).join(' e ') : '') + '</div>' +
         '<div class="mb-d' + (late ? ' late' : '') + '">' + (d == null ? 'Ainda não praticou' : (d === 0 ? 'Praticou hoje' : (d === 1 ? 'Praticou ontem' : 'Sem praticar há ' + d + ' dias'))) + '</div></div>' +
         '<button class="iconbtn" data-act="groupRemove" data-id="' + m.id + '" aria-label="Tirar ' + esc(m.name) + ' da turma">' + svg('M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z', 20, '#5C667B') + '</button></div>';
     });
@@ -1303,7 +1360,7 @@
         html += '<div class="verse-card">' +
           '<div class="vc-top"><span class="vc-ref">' + esc(v.ref) + '</span>' +
           '<button class="vc-audio" data-act="speakText" data-text="' + esc(v.es) + '" aria-label="Ouvir ' + esc(v.ref) + '">' + svg(SPEAKER_PATH, 18, '#8337EC') + '</button></div>' +
-          '<div class="vc-es" lang="es">' + esc(v.es) + '</div>' +
+          '<div class="vc-es" lang="' + COURSE.lang + '">' + esc(v.es) + '</div>' +
           (shown
             ? '<button class="vc-pt" data-act="verseToggle" data-i="' + i + '">' + esc(v.pt) + '</button>'
             : '<button class="vc-pt tap" data-act="verseToggle" data-i="' + i + '">Ver a tradução</button>') +
@@ -1349,7 +1406,7 @@
   }
   function placeFocus(key, changed) {
     var el = null;
-    if (S.sheet) el = root.querySelector('.sheet input, .sheet select, .sheet textarea, .sheet .btn-3d');
+    if (S.sheet) el = root.querySelector('.sheet input, .sheet select, .sheet textarea, .sheet .btn-3d, .sheet .opt');
     else if (S.checked && S.screen === 'lesson') el = root.querySelector('.footer [data-act="next"]');
     else if (key) el = Array.prototype.find.call(root.querySelectorAll('[data-act]'), function (b) { return keyOf(b) === key; });
     if (!el && changed) el = root.querySelector('.screen');
@@ -1380,7 +1437,10 @@
       (sh.select ? '<select id="sheet-in" class="ob-input" aria-label="' + esc(sh.title) + '">' + sh.select + '</select>' : '') +
       (sh.area != null ? '<textarea id="sheet-in" class="sheet-area" rows="7" aria-label="' + esc(sh.title) + '">' + esc(sh.area) + '</textarea>' : '') +
       (sh.input != null ? '<input id="sheet-in" class="ob-input" type="' + (sh.type || 'text') + '" maxlength="24" aria-label="' + esc(sh.title) + '" value="' + esc(sh.input) + '">' : '') +
-      '<button class="btn-3d' + (sh.danger ? ' danger' : ' go') + '" data-act="sheetOk">' + esc(sh.ok) + '</button>' +
+      (sh.choices || []).map(function (c) {
+        return '<button class="opt pick' + (c.on ? ' on' : '') + '" data-act="sheetPick" data-id="' + c.v + '"' + (c.on ? ' aria-current="true"' : '') + '><span>' + esc(c.label) + '<small>' + esc(c.sub) + '</small></span>' + (c.on ? svg(IC.checkC, 20, '#2B63D4') : '') + '</button>';
+      }).join('') +
+      (sh.choices ? '' : '<button class="btn-3d' + (sh.danger ? ' danger' : ' go') + '" data-act="sheetOk">' + esc(sh.ok) + '</button>') +
       '<button class="btn-plain" data-act="sheetCancel">Cancelar</button></div></div>';
   }
   function ask(sheet) { S.sheet = sheet; render(); }
@@ -1484,10 +1544,10 @@
       var hit = voices.find(function (v) { return norm(v.lang) === norm(langs[i]); });
       if (hit) return hit;
     }
-    var any = voices.find(function (v) { return /^es/i.test(v.lang); });
+    var any = voices.find(function (v) { return v.lang.slice(0, 2).toLowerCase() === COURSE.lang; });
     if (!any && voices.length && !S.voiceWarned) {
       S.voiceWarned = true;
-      toast('Seu aparelho não tem voz em espanhol. Instale uma nas configurações de voz.');
+      toast('Seu aparelho não tem voz em ' + COURSE.name + '. Instale uma nas configurações de voz.');
     }
     return any;
   }
@@ -1512,34 +1572,8 @@
   function speechRecognitionAvailable() {
     return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
   }
-  // Normaliza para comparar: minúsculas, sem acentos/pontuação.
-  function normPhrase(s) {
-    return (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-      .replace(/[^a-z0-9ñ\s]/g, '').replace(/\s+/g, ' ').trim();
-  }
-  // Compara o que foi dito com o alvo (tolerante).
-  function speakMatch(heard, target) {
-    var h = normPhrase(heard), t = normPhrase(target);
-    if (!h || !t) return false;
-    if (h === t || h.indexOf(t) >= 0) return true; // exato ou disse a frase com palavras extras
-    var tw = t.split(' '), hw = h.split(' ');
-    var hit = tw.filter(function (w) { return hw.indexOf(w) >= 0; }).length;
-    return (hit / tw.length) >= 0.6;
-  }
-  // Avalia a fala palavra a palavra contra o alvo; escolhe a melhor alternativa.
-  function speakEvaluate(alts, target) {
-    var t = normPhrase(target).split(' ').filter(Boolean);
-    var best = { acc: -1, hits: [], heard: '' };
-    (alts || []).forEach(function (a) {
-      var hw = normPhrase(a).split(' ').filter(Boolean);
-      var hits = t.map(function (w) { return hw.indexOf(w) >= 0; });
-      var acc = t.length ? hits.filter(Boolean).length / t.length : 0;
-      if (acc > best.acc) best = { acc: acc, hits: hits, heard: a };
-    });
-    if (best.acc < 0) best = { acc: 0, hits: t.map(function () { return false; }), heard: '' };
-    best.ok = best.acc >= 0.6 || (alts || []).some(function (a) { return speakMatch(a, target); });
-    return best;
-  }
+  function normPhrase(s) { return CORE.norm(s, COURSE.lang); }
+  function speakEvaluate(alts, target) { return CORE.evaluate(alts, target, COURSE.lang); }
   var _recog = null;
   function micStart() {
     if (S.checked) return;
@@ -1549,7 +1583,7 @@
     try {
       var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       _recog = new SR();
-      _recog.lang = placeLangs()[0] === 'es-419' ? 'es-MX' : placeLangs()[0];
+      _recog.lang = place() ? placeLangs()[0] : COURSE.mic;
       _recog.interimResults = false;
       _recog.maxAlternatives = 3;
       _recog.onresult = function (e) {
@@ -2063,7 +2097,13 @@
     var act = t.getAttribute('data-act');
 
     switch (act) {
-      case 'obNext': set({ obStep: S.obStep + 1 }); break;
+      case 'obCourse': {
+        var pick = t.getAttribute('data-id');
+        chooseCourse(pick);
+        if (pick !== COURSE.id) location.reload(); else set({ obStep: 1 });
+        break;
+      }
+      case 'askCourse': askCourse(); break;
       case 'obName': {
         var inp = document.getElementById('ob-name');
         var nm = inp && inp.value ? inp.value.trim().slice(0, 24) : '';
@@ -2080,8 +2120,8 @@
       }
       case 'obGoal': set({ obGoal: parseInt(t.getAttribute('data-xp'), 10) }); break;
       case 'obFinish':
-        set({ onboarded: true, dailyGoalXp: S.obGoal, screen: 'home', obStep: 0 });
-        setTimeout(function () { toast('¡Vamos, ' + esc(S.name) + '! Sua trilha começa aqui 🚀'); }, 350);
+        set({ onboarded: true, newsDay: 'done', dailyGoalXp: S.obGoal, screen: 'home', obStep: 0 });
+        setTimeout(function () { toast(esc(TXT.go(S.name)) + ' Sua trilha começa aqui 🚀'); }, 350);
         break;
       case 'setGoal': {
         var xp = parseInt(t.getAttribute('data-xp'), 10);
@@ -2210,6 +2250,7 @@
         if (sh) { sh.then(box ? box.value : ''); if (!S.sheet && !document.querySelector('#toast.show')) render(); }
         break;
       }
+      case 'sheetPick': { var chosen = S.sheet; S.sheet = null; render(); if (chosen) chosen.then(t.getAttribute('data-id')); break; }
       case 'sheetCancel': S.sheet = null; render(); break;
       case 'livesGo': goAfterLives(); break;
       case 'startDaily': startDaily(); break;
@@ -2240,8 +2281,8 @@
         break;
       }
       case 'reset': {
-        ask({ title: 'Reiniciar todo o progresso?', text: 'Você perde lições, XP e conquistas. Não dá para desfazer.', ok: 'REINICIAR', danger: true, then: function () {
-          try { localStorage.removeItem(STORE_KEY); } catch (err) {}
+        ask({ title: 'Reiniciar todo o progresso?', text: 'Você perde lições, XP e conquistas dos dois idiomas. Não dá para desfazer.', ok: 'REINICIAR', danger: true, then: function () {
+          try { Object.keys(COURSES).forEach(function (id) { localStorage.removeItem(COURSES[id].key); }); localStorage.removeItem('camino.course'); } catch (err) {}
           var d = defaults();
           Object.assign(S, d, { screen: 'onboarding', obStep: 0, obGoal: d.dailyGoalXp, cur: null, sit: null, exIndex: 0, correct: 0, gainedXp: 0, bank: [], answer: [], selected: null, checked: false });
           localizeDialogs(); persist(); render();
@@ -2308,9 +2349,11 @@
   }
 
   // hook de teste (inofensivo em produção)
-  try { window.CAMINO_TEST = { speakMatch: speakMatch, normPhrase: normPhrase, speakEvaluate: speakEvaluate }; } catch (e) {}
+  try { window.CAMINO_TEST = { normPhrase: normPhrase, speakEvaluate: speakEvaluate }; } catch (e) {}
 
+  if (S.onboarded && !S.newsDay) { S.newsDay = COURSE.id === 'es' ? todayStr() : 'done'; persist(); }
   render();
+  try { var msg = sessionStorage.getItem('camino.toast'); if (msg) { sessionStorage.removeItem('camino.toast'); toast(esc(msg)); } } catch (e) {}
   openGroupLink();
   window.addEventListener('hashchange', openGroupLink);
 })();

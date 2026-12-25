@@ -10,6 +10,7 @@
   };
   window.CAMINO_PLACES = {
     fallback: LATAM.concat(['es-ES']),
+    home: 'ES', // país em que os diálogos foram escritos
     list: [
       p('AR', '🇦🇷', 'Argentina', 'Na Argentina', 'es-AR', ['pesos', 'pesos'], ['cuatro mil pesos', 'quatro mil pesos'], ['quince mil pesos', 'quinze mil pesos'], [
         { es: 'el colectivo', pt: 'o ônibus' }, { es: '¿Vos de dónde sos?', pt: 'De onde você é? (usam “vos”)' }, { es: 'Dale', pt: 'Combinado, vamos' }, { es: '¡Qué bárbaro!', pt: 'Que ótimo!' }, { es: 'el mozo', pt: 'o garçom' }]),

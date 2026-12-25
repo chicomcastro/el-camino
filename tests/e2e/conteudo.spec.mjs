@@ -35,7 +35,7 @@ test('nenhum erro fica sem explicação', async ({ page }) => {
   await open(page, student({ progress: 76, hearts: 5 }));
   const mudos = await page.evaluate(async () => {
     const q = (s) => document.querySelector(s); const out = [];
-    const all = window.CAMINO_DATA.levels.flatMap((l) => l.modules.flatMap((m) => m.lessons));
+    const all = window.CAMINO_COURSE.data.levels.flatMap((l) => l.modules.flatMap((m) => m.lessons));
     q('[data-act="goLevels"]').click();
     for (let li = 0; li < 7; li++) {
       q(`[data-act="openLevel"][data-li="${li}"]`).click();

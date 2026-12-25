@@ -2,7 +2,7 @@ import { test, expect, open, act, screen, saved, startLesson, lessons, solve, ev
 
 test('primeira visita: do onboarding à primeira lição concluída', async ({ page }) => {
   await open(page, null);
-  await act(page, 'obNext').click();
+  await page.locator('[data-act="obCourse"][data-id="es"]').click();
   await page.fill('#ob-name', 'Ana');
   await act(page, 'obName').click();
   await act(page, 'obTrip').click();

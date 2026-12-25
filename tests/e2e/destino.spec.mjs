@@ -12,13 +12,13 @@ const falas = (page) => page.evaluate(() => window.__falas);
 test('o destino escolhido no início muda a voz, a moeda e o Bolso', async ({ page }) => {
   await vozes(page, ['pt-BR', 'es-ES', 'es-MX']);
   await open(page, null);
-  await act(page, 'obNext').click();
+  await page.locator('[data-act="obCourse"][data-id="es"]').click();
   await page.fill('#ob-name', 'Ana'); await act(page, 'obName').click();
   await page.selectOption('#ob-place', 'MX');
   await evidence(page, 'onboarding');
   await act(page, 'obTrip').click(); await act(page, 'obFinish').click();
   expect((await saved(page)).place).toBe('MX');
-  await expect(page.locator('.where')).toContainText('México');
+  await expect(page.getByRole('button', { name: 'Espanhol, destino México' })).toBeVisible();
   await act(page, 'goGuide').click();
   await expect(page.locator('.pocket-group').first()).toContainText('No México');
   await expect(page.locator('.pocket-group').first()).toContainText('el camión');

@@ -37,6 +37,48 @@
     return { hearts: h, ts: h >= max ? now : from + gained * every };
   }
 
+  // ---- Dois cursos, um aluno ----
+  // Nome, meta, ofensiva, vidas, gemas e turma são do aluno; o resto é de cada curso.
+  var SHARED = ['name', 'onboarded', 'dailyGoalXp', 'soundOn', 'talk', 'totalXp', 'gems', 'xpToday', 'xpTodayDate', 'goalMetDate',
+    'hearts', 'heartsTs', 'streak', 'bestStreak', 'lastActive', 'uid', 'group', 'newsDay'];
+  function withShared(target, from) {
+    var out = Object.assign({}, target);
+    SHARED.forEach(function (f) { if (from[f] !== undefined) out[f] = from[f]; });
+    return out;
+  }
+
+  // ---- Comparar falas ----
+  // O reconhecimento devolve "20", "$10" e "I'm" onde a frase diz "twenty", "ten dollars" e "I am".
+  var NUMBERS = {
+    es: 'dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte',
+    en: 'two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty',
+  };
+  function norm(text, lang) {
+    var s = (text || '').toLowerCase().replace(/[’‘]/g, "'").replace(/([$£€])\s?(\d+)/g, function (_, c, n) {
+      return n + ' ' + (lang === 'en' ? { $: 'dollars', '£': 'pounds', '€': 'euros' }[c] : { $: 'pesos', '£': 'libras', '€': 'euros' }[c]);
+    });
+    if (lang === 'en') {
+      s = s.replace(/\bwon't\b/g, 'will not').replace(/\bcan't\b|\bcannot\b/g, 'can not').replace(/n't\b/g, ' not')
+        .replace(/'m\b/g, ' am').replace(/'re\b/g, ' are').replace(/'ve\b/g, ' have').replace(/'ll\b/g, ' will').replace(/'d\b/g, ' would').replace(/'s\b/g, ' is');
+    }
+    var list = NUMBERS[lang].split(' ');
+    return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter(Boolean)
+      .map(function (w) { var i = list.indexOf(w); return i >= 0 ? String(i + 2) : w; }).join(' ');
+  }
+  // Acertos por palavra da frase original; `ok` a partir de 60%.
+  function evaluate(alts, target, lang) {
+    var words = target.split(/\s+/).map(function (w) { return norm(w, lang).split(' ').filter(Boolean); });
+    var best = { acc: 0, hits: words.map(function () { return false; }), heard: '' };
+    (alts || []).forEach(function (a) {
+      var said = norm(a, lang).split(' ');
+      var hits = words.map(function (w) { return w.every(function (x) { return said.indexOf(x) >= 0; }); });
+      var acc = hits.length ? hits.filter(Boolean).length / hits.length : 0;
+      if (acc > best.acc || !best.heard) best = { acc: acc, hits: hits, heard: a };
+    });
+    best.ok = best.acc >= 0.6;
+    return best;
+  }
+
   // ---- Códigos para guardar e compartilhar ----
   // "CAMINO1.<conteúdo>.<soma>": a soma acusa código cortado ao copiar.
   function checksum(s) {
@@ -75,7 +117,7 @@
       dailyGoalXp: lim.goals.indexOf(d.dailyGoalXp) >= 0 ? d.dailyGoalXp : 50,
       progress: int(d.progress, lim.lessons), totalXp: int(d.totalXp, 1e7), gems: int(d.gems, 1e6), xpToday: int(d.xpToday, 1e5),
       hearts: int(d.hearts, lim.hearts), heartsTs: int(d.heartsTs, 1e14), streak: int(d.streak, 1e4), bestStreak: int(d.bestStreak, 1e4),
-      place: lim.places.indexOf(d.place) >= 0 ? d.place : null, session: null, sitDone: {}, srs: {}, story: null, uid: null, group: {},
+      place: lim.places.indexOf(d.place) >= 0 ? d.place : null, session: null, sitDone: {}, srs: {}, story: null, uid: null, group: {}, newsDay: 'done',
     };
     ['xpTodayDate', 'dailyDoneDate', 'goalMetDate', 'lastActive', 'trip'].forEach(function (f) { s[f] = isDay(d[f]) ? d[f] : null; });
     if (isObj(d.sitDone)) Object.keys(d.sitDone).forEach(function (id) { if (/^[\w-]+$/.test(id) && isDay(d.sitDone[id])) s.sitDone[id] = d.sitDone[id]; });
@@ -96,10 +138,11 @@
   // Progresso de um membro da turma.
   function cleanMember(d) {
     if (!isObj(d) || typeof d.id !== 'string' || !/^[a-z0-9]{6,20}$/.test(d.id) || typeof d.name !== 'string' || !isDay(d.on)) return null;
-    return { id: d.id, name: d.name.trim().slice(0, 24) || 'Aluno', lessons: int(d.lessons, 1000), sits: int(d.sits, 1000), last: isDay(d.last) ? d.last : null, on: d.on };
+    return { id: d.id, name: d.name.trim().slice(0, 24) || 'Aluno', lessons: int(d.lessons, 1000), sits: int(d.sits, 1000), last: isDay(d.last) ? d.last : null, on: d.on,
+      langs: (Array.isArray(d.langs) ? d.langs : []).filter(function (l) { return l === 'es' || l === 'en'; }) };
   }
 
-  var api = { pack: pack, unpackAll: unpackAll, cleanBackup: cleanBackup, cleanMember: cleanMember, dayStr: dayStr, addDays: addDays, daysBetween: daysBetween, streakNow: streakNow, regen: regen };
+  var api = { withShared: withShared, norm: norm, evaluate: evaluate, pack: pack, unpackAll: unpackAll, cleanBackup: cleanBackup, cleanMember: cleanMember, dayStr: dayStr, addDays: addDays, daysBetween: daysBetween, streakNow: streakNow, regen: regen };
   root.CAMINO_CORE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

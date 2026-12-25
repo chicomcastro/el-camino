@@ -1,12 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import { test, expect, open, act, screen, saved, startLesson, lessons, solve, evidence, student } from './helpers.mjs';
-
-// WCAG 2 A e AA: contraste, nomes de botões, zoom etc.
-export async function semBarreiras(page, onde) {
-  await page.waitForTimeout(400);
-  const r = await new AxeBuilder({ page }).exclude('#toast').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-  expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 140)).join(' || ')}`), onde).toEqual([]);
-}
+import { semBarreiras } from './axe.mjs';
 
 test('o início mostra uma ação principal e no máximo uma sugestão', async ({ page }) => {
   await open(page, student({ progress: 30, xpToday: 20, xpTodayDate: null, streak: 6 }));
@@ -70,7 +63,7 @@ test('trocar o nome e reiniciar usam a janela do app', async ({ page }) => {
 test('sem barreiras WCAG AA nas telas principais', async ({ page }) => {
   test.setTimeout(120_000);
   await open(page, null);
-  for (const [n, next] of [['boas-vindas', 'obNext'], ['nome', 'obName'], ['viagem', 'obTrip'], ['meta', 'obFinish']]) {
+  for (const [n, next] of [['boas-vindas', 'obCourse'], ['nome', 'obName'], ['viagem', 'obTrip'], ['meta', 'obFinish']]) {
     await semBarreiras(page, n);
     if (n === 'nome') await page.fill('#ob-name', 'Ana');
     await act(page, next).click();
