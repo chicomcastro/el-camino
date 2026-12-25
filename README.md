@@ -127,12 +127,18 @@ exercícios (`mcq`, `cloze`, `bank`, `listen`, `match`, `speak`, `grammar`, `pic
 conquistas (`achievements`) podem ser por nível concluído (`kind: 'level'`),
 nº de lições (`kind: 'lessons'`) ou ofensiva (`kind: 'streak'`).
 
+## Documentação
+
+- [docs/TASKS.md](docs/TASKS.md): o que foi feito e o que falta.
+- [docs/adr](docs/adr/README.md): decisões e seus motivos.
+
 ## Qualidade & deploy
 
 - **CI** (`.github/workflows/ci.yml`) — a cada push/PR, checa a sintaxe dos JS
   (`npm run check`) e valida a integridade do currículo (`npm run validate`):
   todo MCQ tem `correct` válido, toda solução de banco existe no pool, ícones e
-  ids conferem. Rode localmente com `npm test`.
+  ids conferem. Também usa o app num navegador (`npm run test:e2e`). Rode tudo com
+  `npm install && npx playwright install chromium && npm test`.
 - **GitHub Pages** (`.github/workflows/deploy.yml`) — publica o site estático a
   cada push na `main`.
 

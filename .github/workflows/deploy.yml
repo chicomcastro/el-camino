@@ -26,10 +26,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Configurar Pages
         uses: actions/configure-pages@v5
-      - name: Subir artefato (site estático na raiz)
+      - name: Separar só os arquivos do app (sem testes e documentação)
+        run: |
+          mkdir _site
+          cp -r index.html manifest.webmanifest icon.svg assets _site/
+      - name: Subir artefato
         uses: actions/upload-pages-artifact@v3
         with:
-          path: '.'
+          path: '_site'
       - name: Publicar no Pages
         id: deployment
         uses: actions/deploy-pages@v4

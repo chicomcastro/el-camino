@@ -1,0 +1,9 @@
+# Decisões de arquitetura (ADRs)
+
+Cada arquivo registra uma decisão: o contexto, o que foi decidido e o que isso custa.
+Uma decisão que muda não é apagada: ganha uma ADR nova que a substitui.
+
+| ADR | Decisão |
+|---|---|
+| [0001](0001-site-estatico-sem-build.md) | O app continua um site estático, sem build |
+| [0002](0002-testes-no-navegador.md) | Os testes usam o app no navegador, como o aluno |
