@@ -94,6 +94,7 @@
       lastActive: null,     // 'YYYY-MM-DD'
       sitDone: {},          // situações treinadas: { id: 'AAAA-MM-DD' }
       trip: null,           // data da viagem: 'AAAA-MM-DD'
+      talk: false,          // responder aos diálogos falando?
       story: null,          // meu testemunho: { voice: 0|1, picks: { antes: [ids]… } }
       session: null,        // lição interrompida: { id, ex, correct, skipped }
       srs: {},              // revisão espaçada: { exId: { box, due } }
@@ -118,7 +119,7 @@
       xpToday: S.xpToday, xpTodayDate: S.xpTodayDate, dailyDoneDate: S.dailyDoneDate,
       goalMetDate: S.goalMetDate,
       hearts: S.hearts, heartsTs: S.heartsTs, streak: S.streak, bestStreak: S.bestStreak, lastActive: S.lastActive,
-      srs: S.srs, session: S.session, sitDone: S.sitDone, trip: S.trip, story: S.story,
+      srs: S.srs, session: S.session, sitDone: S.sitDone, trip: S.trip, story: S.story, talk: S.talk,
     };
     try { localStorage.setItem(STORE_KEY, JSON.stringify(p)); } catch (e) {}
   }
@@ -167,6 +168,8 @@
   S.optOrder = null;      // ordem embaralhada das alternativas (mcq/cloze)
   S.dialogTurn = 0;       // diálogo: turno atual
   S.dialogAllOk = true;   // diálogo: acertou todos os turnos até aqui?
+  S.talkOpen = false;     // diálogo falado: opções à mostra neste turno?
+  S.talkTries = 0;        // diálogo falado: tentativas neste turno
   S.dialogPath = [];      // diálogo: turnos já percorridos [{ t, sel }] (ramificação)
   S.activeExercises = []; // exercícios da sessão em curso
   S.exIndex = 0;
@@ -646,6 +649,45 @@
   }
   function optionsHtml(ex) { return optionButtons(ex.options, ex.correct, optionsAreSpanish(ex)); }
 
+  // ---- Diálogo falado: responder em voz alta, a partir da ideia em português ----
+  function canTalk() { return speechRecognitionAvailable() && navigator.onLine !== false; }
+  function talking() { return S.talk && canTalk() && curEx().type === 'dialog'; }
+  function talkSwitch() {
+    if (!canTalk()) return '';
+    return '<div class="seg talk-seg" role="group" aria-label="Como responder">' +
+      [['0', 'Tocar'], ['1', 'Falar']].map(function (o) {
+        var on = (o[0] === '1') === S.talk;
+        return '<button class="seg-btn ' + (on ? 'on' : '') + '" aria-pressed="' + on + '" data-act="talkMode" data-i="' + o[0] + '">' + o[1] + '</button>';
+      }).join('') + '</div>';
+  }
+  function goodAnswers(turn) { return turn.accept || [turn.correct]; }
+  function viewTalk(turn) {
+    var on = S.speakStatus === 'listening';
+    var ideas = goodAnswers(turn).map(function (i) { return '“' + esc(turn.optionsPt[i]) + '”'; }).join(' ou ');
+    return talkSwitch() + '<div class="talk"><p class="talk-idea">Diga em espanhol:<b>' + ideas + '</b></p>' +
+      '<button class="mic' + (on ? ' on' : '') + '" aria-label="Falar" data-act="micStart">' + svg('M12,2A3,3 0 0,1 15,5V11A3,3 0 0,1 9,11V5A3,3 0 0,1 12,2M19,11C19,14.53 16.39,17.44 13,17.93V21H11V17.93C7.61,17.44 5,14.53 5,11H7A5,5 0 0,0 12,16A5,5 0 0,0 17,11H19Z', 36, '#fff') + '</button>' +
+      '<div class="mic-label" role="status">' + (on ? 'Ouvindo… fale agora' : (S.speakHeard ? 'Ouvi “' + esc(S.speakHeard) + '”. Tente de novo.' : 'Toque e fale')) + '</div>' +
+      (S.talkOpen ? '<div class="talk-help">' + goodAnswers(turn).map(function (i) {
+        return '<button class="pocket-item" data-act="speakOpt" data-text="' + esc(turn.options[i]) + '"><span class="pi-tx pi-es" lang="es">' + esc(turn.options[i]) + '</span>' + svg(SPEAKER_PATH, 18, '#8337EC') + '</button>';
+      }).join('') + '</div>' : '<button class="speak-skip" data-act="talkHelp">Ver como se diz</button>') + '</div>';
+  }
+  // Compara a fala com as respostas do turno. Fala diferente não custa vida: pede de novo.
+  function dialogHeard(alts) {
+    var turn = curEx().turns[S.dialogTurn], best = { acc: 0, i: -1, heard: alts[0] || '' };
+    turn.options.forEach(function (o, i) {
+      var ev = speakEvaluate(alts, o);
+      if (ev.acc > best.acc) best = { acc: ev.acc, i: i, heard: ev.heard };
+    });
+    S.speakStatus = 'idle';
+    if (best.acc >= 0.6 && goodAnswers(turn).indexOf(best.i) >= 0) { S.speakHeard = ''; S.selected = best.i; verify(); return; }
+    S.speakHeard = best.heard;
+    S.talkTries += 1;
+    if (S.talkTries >= 2) S.talkOpen = true;
+    SFX.tap();
+    render();
+  }
+  function resetTalk() { S.talkOpen = false; S.talkTries = 0; S.speakHeard = ''; S.speakStatus = 'idle'; }
+
   function bubblePt(turn, i) {
     return turn.optionsPt ? '<span class="dlg-pt">' + esc(turn.optionsPt[i]) + '</span>' : '';
   }
@@ -726,7 +768,7 @@
         if (!S.lastOk) html += '<div class="dlg-row me"><div class="dlg-bubble">' + esc(turn.options[turn.correct]) + bubblePt(turn, turn.correct) + '</div></div>';
       }
       html += '</div>';
-      if (!S.checked) html += optionButtons(turn.options, turn.correct, true);
+      if (!S.checked) html += talking() ? viewTalk(turn) : talkSwitch() + optionButtons(turn.options, turn.correct, true);
     }
 
     // EMOJI (mostra a imagem; escolha a palavra)
@@ -877,7 +919,7 @@
       }
     }
     // speak/match antes de concluir não têm botão (a ação é o microfone / parear)
-    var showBtn = !((isSpeak || isMatch) && !S.checked);
+    var showBtn = !((isSpeak || isMatch || talking()) && !S.checked);
     if (isGrammar) {
       // carta de regra: só "ENTENDI" para avançar (instrucional, sem verificar)
       html += '<div class="verify-wrap">' +
@@ -1355,7 +1397,8 @@
       _recog.onresult = function (e) {
         var alts = [];
         try { for (var i = 0; i < e.results[0].length; i++) alts.push(e.results[0][i].transcript); } catch (err) {}
-        var ev = speakEvaluate(alts, ex.es);
+        var ev = ex.type === 'dialog' ? null : speakEvaluate(alts, ex.es);
+        if (ex.type === 'dialog') { dialogHeard(alts); return; }
         S.speakHeard = ev.heard || '';
         S.speakHits = ev.hits;
         S.speakAcc = ev.acc;
@@ -1365,9 +1408,12 @@
       _recog.onerror = function (ev) {
         if (ev && ev.error === 'network') { S.speakMode = 'fallback'; S.speakOffline = true; }
         if (ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')) S.speakMode = 'fallback';
-        S.speakStatus = 'idle'; render();
+        S.speakStatus = 'idle';
+        if (ex.type === 'dialog' && S.speakMode === 'fallback') { S.talk = false; toast('Não consegui usar o microfone. Responda tocando.'); }
+        render();
       };
       _recog.onend = function () { if (S.speakStatus === 'listening') { S.speakStatus = 'idle'; render(); } };
+      if (window.speechSynthesis) window.speechSynthesis.cancel(); // não gravar a própria voz do app
       S.speakStatus = 'listening'; render();
       _recog.start();
     } catch (e) { set({ speakMode: 'fallback' }); }
@@ -1497,6 +1543,7 @@
     Object.assign(S, { exIndex: i, selected: null, checked: false, lastOk: false, bank: buildBank(ex), answer: [], speakStatus: 'idle', speakHeard: '', speakHits: null, speakAcc: 0, speakAwarded: false, matchSelLeft: null, matchDone: [], matchOrderR: ex.type === 'match' ? shuffledIdx(ex.pairs.length) : null, optOrder: initOptOrder(ex), dialogTurn: 0, dialogAllOk: true, dialogPath: [] });
     render();
     if (ex.audioEs) speak(ex.audioEs);
+    else if (ex.type === 'dialog') { S.talkOpen = false; S.talkTries = 0; speak(ex.turns[0].npc); }
     else if ((ex.type === 'speak' || ex.type === 'pic') && ex.es) speak(ex.es);
   }
   // Sem vidas, a sessão pedida fica guardada: ela começa quando houver vidas.
@@ -1533,8 +1580,7 @@
     // se a lição tem "aprenda", mostra a introdução antes dos exercícios
     if (lesson.teach && lesson.teach.length) { S.screen = 'teach'; render(); return; }
     S.screen = 'lesson';
-    render();
-    if (exs[0].audioEs) speak(exs[0].audioEs); else if ((exs[0].type === 'speak' || exs[0].type === 'pic') && exs[0].es) speak(exs[0].es);
+    initEx(0);
   }
   function startSituation(id) {
     var l = LESSON_BY_ID[id];
@@ -1618,8 +1664,7 @@
       screen: 'lesson', cur: -1, sit: null, daily: true, review: false, replay: false, activeExercises: exs, correct: 0, skipped: 0, exIndex: 0,
       selected: null, checked: false, lastOk: false, bank: buildBank(exs[0]), answer: [], speakStatus: 'idle', speakHeard: '', speakHits: null, speakAcc: 0, speakAwarded: false, matchSelLeft: null, matchDone: [], matchOrderR: exs[0].type === 'match' ? shuffledIdx(exs[0].pairs.length) : null, optOrder: initOptOrder(exs[0]), dialogTurn: 0, dialogAllOk: true, dialogPath: [],
     });
-    render();
-    if (exs[0].audioEs) speak(exs[0].audioEs); else if ((exs[0].type === 'speak' || exs[0].type === 'pic') && exs[0].es) speak(exs[0].es);
+    initEx(0);
   }
 
   // ---- Revisão espaçada (Leitner) ----
@@ -1660,8 +1705,7 @@
       screen: 'lesson', cur: -2, sit: null, daily: false, review: true, replay: false, activeExercises: exs, correct: 0, skipped: 0, exIndex: 0,
       selected: null, checked: false, lastOk: false, bank: buildBank(exs[0]), answer: [], speakStatus: 'idle', speakHeard: '', speakHits: null, speakAcc: 0, speakAwarded: false, matchSelLeft: null, matchDone: [], matchOrderR: exs[0].type === 'match' ? shuffledIdx(exs[0].pairs.length) : null, optOrder: initOptOrder(exs[0]), dialogTurn: 0, dialogAllOk: true, dialogPath: [],
     });
-    render();
-    if (exs[0].audioEs) speak(exs[0].audioEs); else if ((exs[0].type === 'speak' || exs[0].type === 'pic') && exs[0].es) speak(exs[0].es);
+    initEx(0);
   }
 
   function verify() {
@@ -1719,9 +1763,10 @@
       var nextTurn = (cturn.branches && cturn.branches[taken] != null)
         ? cturn.branches[taken] : (S.dialogTurn + 1);
       if (nextTurn >= 0 && nextTurn < cx.turns.length) {
-        S.dialogTurn = nextTurn; S.selected = null; S.checked = false; S.lastOk = false;
+        S.dialogTurn = nextTurn; resetTalk(); S.selected = null; S.checked = false; S.lastOk = false;
         S.optOrder = shuffledIdx(cx.turns[S.dialogTurn].options.length);
         render();
+        speak(cx.turns[S.dialogTurn].npc);
         return;
       }
       if (S.dialogAllOk) S.correct += 1; // diálogo todo certo = 1 acerto
@@ -2002,6 +2047,8 @@
       }
       case 'speak': speak(curEx().audioEs || curEx().es); break;
       case 'speakSlow': speak(curEx().audioEs || curEx().es, 0.55); break;
+      case 'talkMode': resetTalk(); set({ talk: t.getAttribute('data-i') === '1', selected: null }); break;
+      case 'talkHelp': S.talkOpen = true; render(); break;
       case 'micStart': micStart(); break;
       case 'matchLeft': matchLeft(parseInt(t.getAttribute('data-i'), 10)); break;
       case 'matchRight': matchRight(parseInt(t.getAttribute('data-i'), 10)); break;
