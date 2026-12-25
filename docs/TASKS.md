@@ -14,5 +14,5 @@ com squash, o PR seguinte entra em conflito.
 | 7 | Uso offline | Pronta |
 | 8 | Meu testemunho | Pronta |
 | 9 | Diálogo falado | Pronta |
-| 10 | Espanhol do destino | A fazer |
+| 10 | Espanhol do destino | Pronta |
 | 11 | Backup e turmas | A fazer |

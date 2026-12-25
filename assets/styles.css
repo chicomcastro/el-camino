@@ -696,3 +696,9 @@ a { touch-action: manipulation; }
 .talk .mic-label { text-align: center; }
 .talk .speak-skip { min-height: 44px; font-size: 14px; color: var(--c-ink-2); }
 .talk-help { width: 100%; }
+
+/* ---------- v2: destino ---------- */
+.where { margin-right: auto; font-size: 15px; font-weight: 800; color: var(--c-ink); }
+.ob-label { width: 100%; max-width: 340px; margin-top: 18px; font-size: 14px; font-weight: 700; text-align: left; color: var(--c-ink); }
+.ob-label + .ob-input { margin-top: 6px; }
+select.ob-input { background: #fff; }

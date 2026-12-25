@@ -11,6 +11,7 @@
   var CORE = window.CAMINO_CORE;
   var SITS = window.CAMINO_SITUATIONS;
   var STORY = window.CAMINO_TESTIMONY;
+  var PLACES = window.CAMINO_PLACES;
   var STORE_KEY = 'camino.v1';
 
   var HEARTS_MAX = 5;
@@ -93,6 +94,7 @@
       bestStreak: 0,        // maior ofensiva já feita (conquistas não se perdem)
       lastActive: null,     // 'YYYY-MM-DD'
       sitDone: {},          // situações treinadas: { id: 'AAAA-MM-DD' }
+      place: null,          // país de destino (id em places.js)
       trip: null,           // data da viagem: 'AAAA-MM-DD'
       talk: false,          // responder aos diálogos falando?
       story: null,          // meu testemunho: { voice: 0|1, picks: { antes: [ids]… } }
@@ -119,7 +121,7 @@
       xpToday: S.xpToday, xpTodayDate: S.xpTodayDate, dailyDoneDate: S.dailyDoneDate,
       goalMetDate: S.goalMetDate,
       hearts: S.hearts, heartsTs: S.heartsTs, streak: S.streak, bestStreak: S.bestStreak, lastActive: S.lastActive,
-      srs: S.srs, session: S.session, sitDone: S.sitDone, trip: S.trip, story: S.story, talk: S.talk,
+      srs: S.srs, session: S.session, sitDone: S.sitDone, trip: S.trip, place: S.place, story: S.story, talk: S.talk,
     };
     try { localStorage.setItem(STORE_KEY, JSON.stringify(p)); } catch (e) {}
   }
@@ -183,6 +185,30 @@
   S.gainedGems = 0;
   S.shakeKey = 0;
   ensureDaily();
+
+  // ---- Espanhol do destino: voz, moeda e palavras do país ----
+  function place() { return PLACES.list.find(function (p) { return p.id === S.place; }) || null; }
+  function placeLangs() { var p = place(); return p ? p.langs.concat(PLACES.fallback) : PLACES.fallback; }
+  var TURNS = [];
+  Object.keys(LESSON_BY_ID).forEach(function (id) {
+    LESSON_BY_ID[id].exercises.forEach(function (ex) {
+      (ex.turns || []).forEach(function (t) { TURNS.push({ t: t, npc: t.npc, npcPt: t.npcPt, options: t.options, optionsPt: t.optionsPt }); });
+    });
+  });
+  function localizeDialogs() {
+    var p = place() || PLACES.list.find(function (x) { return x.id === 'ES'; });
+    var es = function (s) { return s.replace('tres euros', p.cafe[0]).replace('diez euros', p.taxi[0]).replace(/euros/g, p.coin[0]); };
+    var pt = function (s) { return s.replace('três euros', p.cafe[1]).replace('dez euros', p.taxi[1]).replace(/euros/g, p.coin[1]); };
+    TURNS.forEach(function (o) {
+      o.t.npc = es(o.npc); o.t.npcPt = pt(o.npcPt); o.t.options = o.options.map(es); o.t.optionsPt = o.optionsPt.map(pt);
+    });
+  }
+  localizeDialogs();
+  function placeOptions(sel) {
+    return '<option value="">Ainda não sei</option>' + PLACES.list.map(function (p) {
+      return '<option value="' + p.id + '"' + (p.id === sel ? ' selected' : '') + '>' + p.flag + ' ' + esc(p.name) + '</option>';
+    }).join('');
+  }
 
   // Opções de meta diária (XP/dia ≈ minutos).
   var GOALS = [
@@ -291,12 +317,14 @@
     } else if (step === 2) {
       html += '<div class="ob-body">' +
         '<div style="margin-bottom:6px;">' + mascot(96, 'happy') + '</div>' +
-        '<h1 class="ob-title">Quando você viaja?</h1>' +
-        '<p class="ob-text">Com a data, eu mostro primeiro o que você vai precisar.</p>' +
-        '<input id="ob-trip" class="ob-input" type="date" aria-label="Data da viagem" min="' + todayStr() + '" value="' + (S.trip || '') + '">' +
+        '<h1 class="ob-title">Para onde você vai?</h1>' +
+        '<p class="ob-text">Eu uso o espanhol de lá e mostro primeiro o que você vai precisar.</p>' +
+        '<label class="ob-label" for="ob-place">País</label>' +
+        '<select id="ob-place" class="ob-input">' + placeOptions(S.place) + '</select>' +
+        '<label class="ob-label" for="ob-trip">Data da viagem</label>' +
+        '<input id="ob-trip" class="ob-input" type="date" min="' + todayStr() + '" value="' + (S.trip || '') + '">' +
         '</div>' +
-        '<div class="ob-cta"><button class="btn-3d go" data-act="obTrip">CONTINUAR</button>' +
-        '<button class="btn-plain" data-act="obTripSkip">Ainda não sei</button></div>';
+        '<div class="ob-cta"><button class="btn-3d go" data-act="obTrip">CONTINUAR</button></div>';
     } else {
       html += '<div class="ob-body" style="justify-content:flex-start;padding-top:8px;">' +
         '<h1 class="ob-title">Qual sua meta diária?</h1>' +
@@ -320,7 +348,7 @@
   function topbar() {
     var st = currentStreak();
     return '<div class="topbar">' +
-      '<div class="flag" style="margin-right:auto;" aria-hidden="true"></div>' +
+      '<div class="where">' + (place() ? '<span aria-hidden="true">' + place().flag + '</span> ' + esc(place().name) : 'Camino') + '</div>' +
       '<div class="pill streak" role="img" aria-label="Ofensiva: ' + st + (st === 1 ? ' dia' : ' dias') + '">' + svg(IC.flame, 15, '#E8730C') + '<span>' + st + '</span></div>' +
       '<div class="pill medals" role="img" aria-label="Vidas: ' + S.hearts + ' de ' + HEARTS_MAX + '">' + svg(IC.heart, 15, '#D32536') + '<span>' + S.hearts + '</span></div>' +
       '</div>';
@@ -1078,6 +1106,11 @@
       '<div class="pref-txt"><span class="pref-t">Nome</span>' +
       '<span class="pref-s">' + esc(name) + '</span></div>' +
       svg('M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z', 22, '#C2CADB') + '</button>' +
+      '<button class="pref-row" data-act="editPlace">' +
+      '<div class="pref-ic" style="background:#E5EEFF;">' + svg(IC.map, 20, '#2B63D4') + '</div>' +
+      '<div class="pref-txt"><span class="pref-t">Destino</span>' +
+      '<span class="pref-s">' + (place() ? esc(place().name) : 'Ainda não definido') + '</span></div>' +
+      svg(CHEVRON, 22, '#5C667B') + '</button>' +
       '<button class="pref-row" data-act="editTrip">' +
       '<div class="pref-ic" style="background:#E5EEFF;">' + svg(IC.plane, 20, '#2B63D4') + '</div>' +
       '<div class="pref-txt"><span class="pref-t">Data da viagem</span>' +
@@ -1184,7 +1217,8 @@
       });
     } else {
       html += '<div class="guide-hint">Toque em qualquer frase para ouvir a pronúncia.</div>';
-      (DATA.pocket || []).forEach(function (g) {
+      var here = place();
+      (here ? [{ title: here.on, icon: 'map', color: '#2B63D4', bg: '#E5EEFF', items: here.words }] : []).concat(DATA.pocket || []).forEach(function (g) {
         html += '<div class="pocket-group">' +
           '<div class="pg-head" style="background:' + (g.bg || '#F0F3FA') + ';">' +
           svg(IC[g.icon] || IC.star, 18, g.color || '#363D4D') + '<span>' + esc(g.title) + '</span></div>';
@@ -1221,7 +1255,7 @@
   }
   function placeFocus(key, changed) {
     var el = null;
-    if (S.sheet) el = root.querySelector('.sheet input, .sheet textarea, .sheet .btn-3d');
+    if (S.sheet) el = root.querySelector('.sheet input, .sheet select, .sheet textarea, .sheet .btn-3d');
     else if (S.checked && S.screen === 'lesson') el = root.querySelector('.footer [data-act="next"]');
     else if (key) el = Array.prototype.find.call(root.querySelectorAll('[data-act]'), function (b) { return keyOf(b) === key; });
     if (!el && changed) el = root.querySelector('.screen');
@@ -1236,6 +1270,7 @@
     return '<div class="sheet-bg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-t">' +
       '<h2 id="sheet-t">' + esc(sh.title) + '</h2>' +
       (sh.text ? '<p>' + esc(sh.text) + '</p>' : '') +
+      (sh.select ? '<select id="sheet-in" class="ob-input" aria-label="' + esc(sh.title) + '">' + sh.select + '</select>' : '') +
       (sh.area != null ? '<textarea id="sheet-in" class="sheet-area" rows="7" aria-label="' + esc(sh.title) + '">' + esc(sh.area) + '</textarea>' : '') +
       (sh.input != null ? '<input id="sheet-in" class="ob-input" type="' + (sh.type || 'text') + '" maxlength="24" aria-label="' + esc(sh.title) + '" value="' + esc(sh.input) + '">' : '') +
       '<button class="btn-3d' + (sh.danger ? ' danger' : ' go') + '" data-act="sheetOk">' + esc(sh.ok) + '</button>' +
@@ -1331,19 +1366,31 @@
   // ===========================================================
   //  Voz (espanhol) via Web Speech API
   // ===========================================================
+  function pickVoice(voices) {
+    var norm = function (l) { return l.replace('_', '-').toLowerCase(); };
+    var langs = placeLangs();
+    for (var i = 0; i < langs.length; i++) {
+      var hit = voices.find(function (v) { return norm(v.lang) === norm(langs[i]); });
+      if (hit) return hit;
+    }
+    var any = voices.find(function (v) { return /^es/i.test(v.lang); });
+    if (!any && voices.length && !S.voiceWarned) {
+      S.voiceWarned = true;
+      toast('Seu aparelho não tem voz em espanhol. Instale uma nas configurações de voz.');
+    }
+    return any;
+  }
   function speak(text, rate) {
     try {
       var synth = window.speechSynthesis;
       if (!synth || !text) return;
       synth.cancel();
       var u = new SpeechSynthesisUtterance(text);
-      u.lang = 'es-ES';
+      var v = pickVoice(synth.getVoices() || []);
+      if (v) u.voice = v;
+      u.lang = v ? v.lang : placeLangs()[0];
       u.rate = rate || 0.95;
       u.pitch = 1;
-      var voices = synth.getVoices() || [];
-      var v = voices.find(function (x) { return /^es[-_]ES/i.test(x.lang); }) ||
-              voices.find(function (x) { return /^es/i.test(x.lang); });
-      if (v) u.voice = v;
       synth.speak(u);
     } catch (e) {}
   }
@@ -1391,7 +1438,7 @@
     try {
       var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       _recog = new SR();
-      _recog.lang = 'es-ES';
+      _recog.lang = placeLangs()[0] === 'es-419' ? 'es-MX' : placeLangs()[0];
       _recog.interimResults = false;
       _recog.maxAlternatives = 3;
       _recog.onresult = function (e) {
@@ -1915,11 +1962,11 @@
       }
       case 'obTrip': {
         var when = document.getElementById('ob-trip').value;
-        if (!when) { toast('Escolha a data ou toque em “Ainda não sei”'); break; }
-        set({ trip: when, obStep: 3 });
+        S.place = document.getElementById('ob-place').value || null;
+        localizeDialogs();
+        set({ trip: when || null, obStep: 3 });
         break;
       }
-      case 'obTripSkip': set({ trip: null, obStep: 3 }); break;
       case 'obGoal': set({ obGoal: parseInt(t.getAttribute('data-xp'), 10) }); break;
       case 'obFinish':
         set({ onboarded: true, dailyGoalXp: S.obGoal, screen: 'home', obStep: 0 });
@@ -1940,6 +1987,9 @@
       case 'goProfile': set({ screen: 'profile' }); break;
       case 'goSituations': set({ screen: 'situations' }); break;
       case 'startSit': startSituation(t.getAttribute('data-id')); break;
+      case 'editPlace':
+        ask({ title: 'Para onde você vai?', text: 'Muda a voz, a moeda dos diálogos e as palavras do Bolso.', select: placeOptions(S.place), ok: 'SALVAR', then: function (v) { S.place = v || null; localizeDialogs(); set({}); } });
+        break;
       case 'editTrip':
         ask({ title: 'Quando você viaja?', type: 'date', input: S.trip || '', ok: 'SALVAR', text: 'Deixe em branco se ainda não sabe.', then: function (v) { set({ trip: v || null }); } });
         break;
@@ -2067,7 +2117,7 @@
           try { localStorage.removeItem(STORE_KEY); } catch (err) {}
           var d = defaults();
           Object.assign(S, d, { screen: 'onboarding', obStep: 0, obGoal: d.dailyGoalXp, cur: null, sit: null, exIndex: 0, correct: 0, gainedXp: 0, bank: [], answer: [], selected: null, checked: false });
-          persist(); render();
+          localizeDialogs(); persist(); render();
         } });
         break;
       }

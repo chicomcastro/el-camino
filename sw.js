@@ -4,7 +4,7 @@
    dali. A lista e a versão são geradas por `npm run sw`: não edite à mão.
    ============================================================ */
 /* gerado:início */
-const VERSION = '255b5d5ad650';
+const VERSION = '64d38a2f0bb9';
 const FILES = [
   './index.html',
   './manifest.webmanifest',
@@ -17,6 +17,7 @@ const FILES = [
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/icons/icon-maskable-512.png',
+  './assets/places.js',
   './assets/situations.js',
   './assets/styles.css',
   './assets/testimony.js',
