@@ -82,7 +82,7 @@ test('sem barreiras WCAG AA nas telas principais', async ({ page }) => {
   await page.locator('[data-tab="verses"]').click(); await semBarreiras(page, 'versículos');
   await page.locator('[data-tab="story"]').click(); await semBarreiras(page, 'testemunho vazio');
   await act(page, 'storyStart').click(); await page.locator('.opt').first().click(); await semBarreiras(page, 'montar testemunho'); await act(page, 'storyBack').click();
-  await act(page, 'goProfile').click(); await semBarreiras(page, 'perfil'); await act(page, 'goHome').click();
+  await act(page, 'goProfile').click(); await semBarreiras(page, 'perfil'); await act(page, 'goGroup').click(); await semBarreiras(page, 'turma'); await act(page, 'goProfile').click(); await act(page, 'goHome').click();
   await startLesson(page, 0); await semBarreiras(page, 'aprenda'); await act(page, 'teachDone').click();
   await semBarreiras(page, 'exercício');
   await page.locator('.opt[data-i="1"]').click(); await act(page, 'verify').click(); await semBarreiras(page, 'erro');

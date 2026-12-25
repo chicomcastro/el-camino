@@ -15,4 +15,4 @@ com squash, o PR seguinte entra em conflito.
 | 8 | Meu testemunho | Pronta |
 | 9 | Diálogo falado | Pronta |
 | 10 | Espanhol do destino | Pronta |
-| 11 | Backup e turmas | A fazer |
+| 11 | Backup e turmas | Pronta |

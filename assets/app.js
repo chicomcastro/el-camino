@@ -98,6 +98,8 @@
       trip: null,           // data da viagem: 'AAAA-MM-DD'
       talk: false,          // responder aos diálogos falando?
       story: null,          // meu testemunho: { voice: 0|1, picks: { antes: [ids]… } }
+      uid: null,            // identifica o aluno na turma (criado ao compartilhar)
+      group: {},            // turma que este aparelho acompanha: { uid: membro }
       session: null,        // lição interrompida: { id, ex, correct, skipped }
       srs: {},              // revisão espaçada: { exId: { box, due } }
     };
@@ -114,15 +116,19 @@
     s.bestStreak = Math.max(s.bestStreak || 0, s.streak || 0);
     return s;
   }
-  function persist() {
-    var p = {
+  function snapshot() {
+    return {
       name: S.name, onboarded: S.onboarded, dailyGoalXp: S.dailyGoalXp, soundOn: S.soundOn,
       progress: S.progress, totalXp: S.totalXp, gems: S.gems,
       xpToday: S.xpToday, xpTodayDate: S.xpTodayDate, dailyDoneDate: S.dailyDoneDate,
       goalMetDate: S.goalMetDate,
       hearts: S.hearts, heartsTs: S.heartsTs, streak: S.streak, bestStreak: S.bestStreak, lastActive: S.lastActive,
       srs: S.srs, session: S.session, sitDone: S.sitDone, trip: S.trip, place: S.place, story: S.story, talk: S.talk,
+      uid: S.uid, group: S.group,
     };
+  }
+  function persist() {
+    var p = snapshot();
     try { localStorage.setItem(STORE_KEY, JSON.stringify(p)); } catch (e) {}
   }
 
@@ -1127,6 +1133,15 @@
       '<div class="toggle' + (S.soundOn ? ' on' : '') + '"><i></i></div></button>' +
       '</div>';
 
+    var row = function (act, icon, color, bg, t, s) {
+      return '<button class="pref-row" data-act="' + act + '"><div class="pref-ic" style="background:' + bg + ';">' + svg(icon, 20, color) + '</div>' +
+        '<div class="pref-txt"><span class="pref-t">' + t + '</span><span class="pref-s">' + s + '</span></div>' + svg(CHEVRON, 22, '#5C667B') + '</button>';
+    };
+    html += '<div style="padding:8px 22px 8px;"><h2 class="section-ttl">Turma e cópia</h2>' +
+      row('goGroup', IC.account, '#6A1FC7', '#F5F0FF', 'Turma', 'Envie seu progresso ou acompanhe um grupo') +
+      row('backupSave', IC.checkC, '#0C7C22', '#E7FEEA', 'Guardar uma cópia', 'Para trocar de celular sem perder nada') +
+      row('backupLoad', IC.book, '#2B63D4', '#E5EEFF', 'Trazer uma cópia de volta', 'Escolha o arquivo que você guardou') +
+      '<input id="backup-file" type="file" accept=".txt,text/plain" hidden></div>';
     html += '<div class="offline-note" role="status">' + (S.offlineReady
       ? svg(IC.checkC, 18, '#0C7C22') + '<span>Pronto para usar sem internet</span>'
       : '<span>Para usar sem internet, abra o app uma vez conectado.</span>') + '</div>';
@@ -1182,6 +1197,85 @@
     }
     return html + '</div><div class="footer"><div class="verify-wrap"><button class="btn-3d' + (picks.length ? ' go' : '') + '" ' +
       (picks.length ? 'data-act="storyNext"' : 'disabled style="background:#E3E8F1;color:#5C667B;"') + '>' + (d.step === STORY.length - 1 ? 'VER EM ESPANHOL' : 'CONTINUAR') + '</button></div></div>';
+  }
+
+  // ---- Guardar uma cópia e trazer de volta ----
+  function saveBackup() {
+    var file = new File([CORE.pack({ kind: 'backup', data: snapshot() })], 'camino-' + todayStr() + '.txt', { type: 'text/plain' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: 'Cópia do Camino' }).catch(function () {});
+      return;
+    }
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    toast('Cópia salva nos seus downloads');
+  }
+  function readBackup(text) {
+    var got = CORE.unpackAll(text).filter(function (x) { return x && x.kind === 'backup'; })[0];
+    var d = got && CORE.cleanBackup(got.data, { goals: GOALS.map(function (g) { return g.xp; }), lessons: TOTAL_LESSONS, hearts: HEARTS_MAX, places: PLACES.list.map(function (p) { return p.id; }) });
+    if (!d) { ask({ title: 'Não reconheci esse arquivo', text: 'Escolha o arquivo “camino-….txt” que você guardou.', ok: 'ENTENDI', then: function () {} }); return; }
+    ask({ title: 'Trazer o progresso de ' + d.name + '?', text: d.progress + ' lições e ' + fmt(d.totalXp) + ' XP. Isso substitui o que está neste aparelho.', ok: 'TRAZER DE VOLTA', then: function () {
+      Object.assign(S, defaults(), d, { screen: 'home', homeLevel: null });
+      localizeDialogs();
+      set({});
+      toast('Tudo de volta, ' + esc(S.name) + '!');
+    } });
+  }
+
+  // ---- Turma: cada um envia o progresso, e o líder junta no aparelho dele ----
+  function myReport() {
+    if (!S.uid) { S.uid = Array.from(crypto.getRandomValues(new Uint8Array(6)), function (b) { return b.toString(36); }).join('').slice(0, 12).padEnd(6, '0'); persist(); }
+    return CORE.pack({ kind: 'member', data: { id: S.uid, name: S.name, lessons: S.progress, sits: Object.keys(S.sitDone).length, last: S.lastActive, on: todayStr() } });
+  }
+  function shareReport() {
+    var text = S.name + ' no Camino: ' + plural(S.progress, 'lição', 'lições') + ' e ' + plural(Object.keys(S.sitDone).length, 'situação', 'situações') + '.\nPara ver na sua turma, toque: ' +
+      location.origin + location.pathname + '#turma=' + myReport();
+    if (navigator.share) navigator.share({ text: text }).catch(function () {});
+    else copyText(text, 'Copiado. Cole na conversa com o seu líder');
+  }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  function membersIn(text) {
+    return CORE.unpackAll(text).filter(function (x) { return x && x.kind === 'member'; }).map(function (x) { return CORE.cleanMember(x.data); }).filter(Boolean);
+  }
+  function addMembers(list) {
+    list.forEach(function (m) { if (!S.group[m.id] || S.group[m.id].on <= m.on) S.group[m.id] = m; });
+    persist();
+  }
+  function idleDays(m) { return m.last ? Math.max(0, CORE.daysBetween(m.last, todayStr())) : null; }
+  function viewGroup() {
+    var list = Object.keys(S.group).map(function (id) { return S.group[id]; });
+    var rank = function (m) { var d = idleDays(m); return d == null ? 1e6 : d; };
+    list.sort(function (a, b) { return rank(b) - rank(a) || a.name.localeCompare(b.name); });
+    var html = '<div class="lesson-head"><button class="iconbtn" data-act="goProfile" aria-label="Voltar">' +
+      svg('M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z', 24, '#5C667B') + '</button><h1 style="font-size:17px;font-weight:800;">Turma</h1></div>' +
+      '<div class="scroll" style="padding:4px 18px 28px;">' +
+      '<div class="hero"><h2 class="t1">Faz parte de uma turma?</h2><p class="page-s">Envie o seu progresso para o líder. Vai só o seu nome, o que já treinou e o último dia em que praticou.</p>' +
+      '<button class="btn-3d go" style="margin-top:14px;" data-act="groupShare">ENVIAR MEU PROGRESSO</button></div>' +
+      '<h2 class="sit-group">Turma que você lidera</h2>';
+    if (!list.length) html += '<p class="page-s">Peça para cada pessoa enviar o progresso. Toque no link que chegar, ou cole a mensagem aqui.</p>';
+    list.forEach(function (m) {
+      var d = idleDays(m), late = d == null || d >= 3;
+      html += '<div class="member"><div class="mb-mid"><div class="mb-n">' + esc(m.name) + '</div>' +
+        '<div class="mb-s">' + plural(m.lessons, 'lição', 'lições') + ' · ' + plural(m.sits, 'situação', 'situações') + '</div>' +
+        '<div class="mb-d' + (late ? ' late' : '') + '">' + (d == null ? 'Ainda não praticou' : (d === 0 ? 'Praticou hoje' : (d === 1 ? 'Praticou ontem' : 'Sem praticar há ' + d + ' dias'))) + '</div></div>' +
+        '<button class="iconbtn" data-act="groupRemove" data-id="' + m.id + '" aria-label="Tirar ' + esc(m.name) + ' da turma">' + svg('M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z', 20, '#5C667B') + '</button></div>';
+    });
+    if (list.length) html += '<p class="page-s">Vale o dia em que cada um enviou. Para atualizar, peça de novo.</p>';
+    return html + '<button class="btn-plain outlined" data-act="groupPaste">Colar mensagens recebidas</button></div>' + bottomnav('profile');
+  }
+  // Link recebido: …/#turma=CAMINO1.…
+  function openGroupLink() {
+    if (location.hash.indexOf('#turma=') !== 0) return;
+    var list = membersIn(decodeURIComponent(location.hash));
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    if (!list.length) { toast('Link incompleto. Peça para enviar de novo.'); return; }
+    var m = list[0];
+    if (m.id === S.uid) { toast('Esse é o seu próprio progresso 🙂'); return; }
+    ask({ title: 'Adicionar ' + m.name + ' à sua turma?', text: 'Você verá o progresso em Perfil, Turma.', ok: 'ADICIONAR', then: function () {
+      addMembers([m]);
+      if (S.onboarded) set({ screen: 'group' });
+    } });
   }
 
   // Aba "Bolso": versículos para memorizar + frases de consulta rápida.
@@ -1300,6 +1394,7 @@
       case 'guide':    body = viewGuide(); break;
       case 'situations': body = viewSituations(); break;
       case 'story': body = viewStoryBuild(); break;
+      case 'group': body = viewGroup(); break;
       default:         body = viewHome();
     }
     var focusKey = keyOf(document.activeElement);
@@ -1987,6 +2082,22 @@
       case 'goProfile': set({ screen: 'profile' }); break;
       case 'goSituations': set({ screen: 'situations' }); break;
       case 'startSit': startSituation(t.getAttribute('data-id')); break;
+      case 'goGroup': set({ screen: 'group' }); break;
+      case 'groupShare': shareReport(); break;
+      case 'groupPaste':
+        ask({ title: 'Cole as mensagens da turma', text: 'Pode colar várias de uma vez.', area: '', ok: 'ADICIONAR', then: function (v) {
+          var got = membersIn(v).filter(function (m) { return m.id !== S.uid; });
+          addMembers(got); render();
+          toast(got.length ? plural(got.length, 'pessoa atualizada', 'pessoas atualizadas') : 'Não achei nenhum progresso nesse texto');
+        } });
+        break;
+      case 'groupRemove': {
+        var gone = S.group[t.getAttribute('data-id')];
+        if (gone) ask({ title: 'Tirar ' + gone.name + ' da turma?', ok: 'TIRAR', danger: true, then: function () { delete S.group[gone.id]; persist(); } });
+        break;
+      }
+      case 'backupSave': saveBackup(); break;
+      case 'backupLoad': document.getElementById('backup-file').click(); break;
       case 'editPlace':
         ask({ title: 'Para onde você vai?', text: 'Muda a voz, a moeda dos diálogos e as palavras do Bolso.', select: placeOptions(S.place), ok: 'SALVAR', then: function (v) { S.place = v || null; localizeDialogs(); set({}); } });
         break;
@@ -2079,8 +2190,8 @@
       case 'sheetOk': {
         var box = document.getElementById('sheet-in'), sh = S.sheet;
         S.sheet = null;
-        if (sh) sh.then(box ? box.value : '');
         render();
+        if (sh) { sh.then(box ? box.value : ''); if (!S.sheet && !document.querySelector('#toast.show')) render(); }
         break;
       }
       case 'sheetCancel': S.sheet = null; render(); break;
@@ -2122,6 +2233,11 @@
         break;
       }
     }
+  });
+
+  root.addEventListener('change', function (e) {
+    if (e.target.id !== 'backup-file' || !e.target.files[0]) return;
+    e.target.files[0].text().then(readBackup);
   });
 
   // Enter no campo de nome avança o onboarding.
@@ -2179,4 +2295,6 @@
   try { window.CAMINO_TEST = { speakMatch: speakMatch, normPhrase: normPhrase, speakEvaluate: speakEvaluate }; } catch (e) {}
 
   render();
+  openGroupLink();
+  window.addEventListener('hashchange', openGroupLink);
 })();

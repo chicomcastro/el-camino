@@ -702,3 +702,12 @@ a { touch-action: manipulation; }
 .ob-label { width: 100%; max-width: 340px; margin-top: 18px; font-size: 14px; font-weight: 700; text-align: left; color: var(--c-ink); }
 .ob-label + .ob-input { margin-top: 6px; }
 select.ob-input { background: #fff; }
+
+/* ---------- v2: turma ---------- */
+.member { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; padding: 12px 14px; border: 1px solid #E1E6EF; border-radius: 14px; }
+.mb-mid { flex: 1; min-width: 0; }
+.mb-n { font-size: 16px; font-weight: 800; }
+.mb-s { margin-top: 2px; font-size: 13px; color: var(--c-ink-2); }
+.mb-d { margin-top: 2px; font-size: 13px; font-weight: 700; color: #0C7C22; }
+.mb-d.late { color: #94590B; }
+.btn-plain.outlined { margin-top: 14px; border: 2px solid var(--c-line-2); border-radius: 14px; min-height: 50px; }
