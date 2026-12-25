@@ -5,7 +5,8 @@
   "description": "Camino — web app de espanhol para missionários (mobile-first, estilo Duolingo).",
   "scripts": {
     "start": "python3 -m http.server 8000",
-    "check": "for f in assets/*.js; do node --check $f || exit 1; done",
+    "sw": "node scripts/sw.mjs",
+    "check": "node scripts/sw.mjs --check && node --check sw.js && for f in assets/*.js; do node --check $f || exit 1; done",
     "validate": "node scripts/validate.mjs",
     "test:unit": "node --test tests/unit/*.test.js",
     "test:e2e": "playwright test",

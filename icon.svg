@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect width="512" height="512" rx="112" fill="#E73B4C"/>
+  <rect width="512" height="512" rx="112" fill="#D32536"/>
   <!-- auréola -->
   <ellipse cx="256" cy="118" rx="104" ry="30" fill="none" stroke="#FFCF8C" stroke-width="16"/>
   <!-- pomba Paloma -->

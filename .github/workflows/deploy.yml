@@ -29,7 +29,7 @@ jobs:
       - name: Separar só os arquivos do app (sem testes e documentação)
         run: |
           mkdir _site
-          cp -r index.html manifest.webmanifest icon.svg assets _site/
+          cp -r index.html manifest.webmanifest icon.svg sw.js assets _site/
       - name: Subir artefato
         uses: actions/upload-pages-artifact@v3
         with:
