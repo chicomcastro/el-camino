@@ -1355,6 +1355,19 @@
     if (!el && changed) el = root.querySelector('.screen');
     if (el) try { el.focus({ preventScroll: true }); } catch (e) {}
   }
+  // Tocar numa opção mantém a rolagem. Em conversa longa, cada turno novo já aparece
+  // com a última fala no alto, para as respostas caberem mesmo em celular pequeno.
+  var _lastTurnKey = null;
+  function placeLessonScroll(top) {
+    var body = root.querySelector('.lesson-body');
+    if (!body) { _lastTurnKey = null; return; }
+    var key = S.exIndex + ':' + S.dialogTurn + ':' + S.checked, moved = key !== _lastTurnKey;
+    _lastTurnKey = key;
+    var rows = body.querySelectorAll('.dlg-row.npc'), last = rows[rows.length - 1];
+    if (last && moved && (S.checked || rows.length > 1)) {
+      body.scrollTop = S.checked ? body.scrollHeight : body.scrollTop + last.getBoundingClientRect().top - body.getBoundingClientRect().top - 8;
+    } else body.scrollTop = top;
+  }
   function announce(text) { var l = document.getElementById('live'); if (l) l.textContent = text; }
 
   // Janela do próprio app, no lugar das caixas do navegador.
@@ -1401,9 +1414,12 @@
     var viewKey = S.screen + ':' + (S.screen === 'lesson' ? S.exIndex : (S.screen === 'onboarding' ? S.obStep : (S.screen === 'story' ? S.draft.step : '')));
     var changed = viewKey !== _lastViewKey;
     _lastViewKey = viewKey;
+    var oldBody = root.querySelector('.lesson-body'), bodyTop = oldBody && !changed ? oldBody.scrollTop : 0;
     root.innerHTML = '<main class="screen' + (changed ? ' enter' : '') + '" tabindex="-1" data-screen="' + S.screen + '"' + (S.sheet ? ' inert' : '') + '>' + body + '</main>' +
       viewSheet() + '<div class="toast" id="toast" role="status"></div>';
     placeFocus(focusKey, changed);
+
+    placeLessonScroll(bodyTop);
 
     // restaura o scroll se continuamos na mesma tela; senão, começa no topo
     var sc = root.querySelector('.scroll');
