@@ -35,9 +35,9 @@ window.CAMINO_ICONS = {
 
 // Cores de tema (mantêm a identidade dos 3 temas).
 var THEME = {
-  viagem:        { theme: 'Viagem',        color: '#3C76E8', shadow: '#1446AB' },
-  conversa:      { theme: 'Conversa',      color: '#9D55FF', shadow: '#7A26E0' },
-  evangelizacao: { theme: 'Evangelização', color: '#E73B4C', shadow: '#C71C2D' },
+  viagem:        { theme: 'Viagem',        color: '#2B63D4', shadow: '#1446AB' },
+  conversa:      { theme: 'Conversa',      color: '#8337EC', shadow: '#6A1FC7' },
+  evangelizacao: { theme: 'Evangelização', color: '#D32536', shadow: '#C71C2D' },
 };
 
 // Atalho para montar módulos: m(id, título, tema, ícone, lições)
@@ -50,7 +50,7 @@ window.CAMINO_DATA = {
   // Níveis na ordem da jornada. accent = cor do nível (banner/level-up).
   levels: [
     // ===================== 1 · INICIANTE =====================
-    { id: 'iniciante', name: 'Iniciante', short: 'A1', accent: '#1AC136', accentDk: '#0B8C21',
+    { id: 'iniciante', name: 'Iniciante', short: 'A1', accent: '#1AC136', accentDk: '#0C7C22',
       tagline: 'As primeiras palavras e a sobrevivência na viagem.',
       modules: [
         m('ini-m1', 'Primeiros passos', 'viagem', 'star', [
@@ -114,7 +114,7 @@ window.CAMINO_DATA = {
       ] },
 
     // ===================== 2 · BÁSICO =====================
-    { id: 'basico', name: 'Básico', short: 'A2', accent: '#3C76E8', accentDk: '#1446AB',
+    { id: 'basico', name: 'Básico', short: 'A2', accent: '#2B63D4', accentDk: '#1446AB',
       tagline: 'Apresentar-se, puxar conversa e se virar na cidade.',
       modules: [
         m('bas-m1', 'Conhecer pessoas', 'conversa', 'account', [
@@ -327,7 +327,7 @@ window.CAMINO_DATA = {
       ] },
 
     // ===================== 3 · INTERMEDIÁRIO 1 =====================
-    { id: 'inter1', name: 'Intermediário 1', short: 'B1', accent: '#9D55FF', accentDk: '#7A26E0',
+    { id: 'inter1', name: 'Intermediário 1', short: 'B1', accent: '#8337EC', accentDk: '#6A1FC7',
       tagline: 'Compartilhar a fé e falar um pouco sobre você.',
       modules: [
         m('int1-m1', 'Compartilhar a fé', 'evangelizacao', 'heart', [
@@ -547,7 +547,7 @@ window.CAMINO_DATA = {
       ] },
 
     // ===================== 4 · INTERMEDIÁRIO 2 =====================
-    { id: 'inter2', name: 'Intermediário 2', short: 'B1+', accent: '#7A26E0', accentDk: '#5C19B1',
+    { id: 'inter2', name: 'Intermediário 2', short: 'B1+', accent: '#6A1FC7', accentDk: '#5C19B1',
       tagline: 'Seu testemunho, versículos e combinar planos.',
       modules: [
         m('int2-m1', 'Testemunho', 'evangelizacao', 'book', [
@@ -695,7 +695,7 @@ window.CAMINO_DATA = {
       ] },
 
     // ===================== 5 · AVANÇADO 1 =====================
-    { id: 'avan1', name: 'Avançado 1', short: 'B2', accent: '#E8730C', accentDk: '#B5530A',
+    { id: 'avan1', name: 'Avançado 1', short: 'B2', accent: '#E8730C', accentDk: '#A84B05',
       tagline: 'Dar opinião e responder perguntas mais profundas.',
       modules: [
         m('av1-m1', 'Diálogo mais profundo', 'conversa', 'chat', [
@@ -830,7 +830,7 @@ window.CAMINO_DATA = {
       ] },
 
     // ===================== 6 · AVANÇADO 2 =====================
-    { id: 'avan2', name: 'Avançado 2', short: 'C1', accent: '#E73B4C', accentDk: '#C71C2D',
+    { id: 'avan2', name: 'Avançado 2', short: 'C1', accent: '#D32536', accentDk: '#C71C2D',
       tagline: 'Acompanhar quem crê e entender a cultura local.',
       modules: [
         m('av2-m1', 'Discipulado', 'evangelizacao', 'book', [
@@ -1085,7 +1085,7 @@ window.CAMINO_DATA = {
       ] },
 
     // ===================== 7 · FLUENTE =====================
-    { id: 'fluente', name: 'Fluente', short: 'C2', accent: '#C9A227', accentDk: '#9A7B12',
+    { id: 'fluente', name: 'Fluente', short: 'C2', accent: '#C9A227', accentDk: '#7E640C',
       tagline: 'Expressões naturais e a missão por completo.',
       modules: [
         m('flu-m1', 'Soar natural', 'conversa', 'star', [
@@ -1276,15 +1276,15 @@ window.CAMINO_DATA = {
   // Conquistas. kind: 'level' (concluir um nível, n = id do nível) ·
   // 'lessons' (n lições concluídas) · 'streak' (n dias de ofensiva).
   achievements: [
-    { id: 'a-first',  name: 'Primeiros passos', icon: 'star',   c: '#3C76E8', bg: '#E5EEFF', kind: 'lessons', n: 1 },
+    { id: 'a-first',  name: 'Primeiros passos', icon: 'star',   c: '#2B63D4', bg: '#E5EEFF', kind: 'lessons', n: 1 },
     { id: 'a-ini',    name: 'Iniciante feito',  icon: 'plane',  c: '#1AC136', bg: '#E7FEEA', kind: 'level',   n: 'iniciante' },
-    { id: 'a-bas',    name: 'Básico feito',     icon: 'map',    c: '#3C76E8', bg: '#E5EEFF', kind: 'level',   n: 'basico' },
+    { id: 'a-bas',    name: 'Básico feito',     icon: 'map',    c: '#2B63D4', bg: '#E5EEFF', kind: 'level',   n: 'basico' },
     { id: 'a-streak', name: 'Ofensiva de 3',    icon: 'flame',  c: '#E8730C', bg: '#FFF1E0', kind: 'streak',  n: 3 },
     { id: 'a-xp',     name: '500 XP',           icon: 'medal',  c: '#E8A13C', bg: '#FFF4E5', kind: 'xp',      n: 500 },
-    { id: 'a-msg',    name: 'Mensageiro',       icon: 'heart',  c: '#E73B4C', bg: '#FFE6E9', kind: 'level',   n: 'inter1' },
-    { id: 'a-test',   name: 'Testemunha',       icon: 'book',   c: '#7A26E0', bg: '#F5F0FF', kind: 'level',   n: 'inter2' },
+    { id: 'a-msg',    name: 'Mensageiro',       icon: 'heart',  c: '#D32536', bg: '#FFE6E9', kind: 'level',   n: 'inter1' },
+    { id: 'a-test',   name: 'Testemunha',       icon: 'book',   c: '#6A1FC7', bg: '#F5F0FF', kind: 'level',   n: 'inter2' },
     { id: 'a-adv',    name: 'Comunicador',      icon: 'chat',   c: '#E8730C', bg: '#FFF1E0', kind: 'level',   n: 'avan1' },
-    { id: 'a-disc',   name: 'Discipulador',     icon: 'cross',  c: '#E73B4C', bg: '#FFE6E9', kind: 'level',   n: 'avan2' },
+    { id: 'a-disc',   name: 'Discipulador',     icon: 'cross',  c: '#D32536', bg: '#FFE6E9', kind: 'level',   n: 'avan2' },
     { id: 'a-fluent', name: 'Fluente',          icon: 'trophy', c: '#C9A227', bg: '#FBF3D6', kind: 'level',   n: 'fluente' },
   ],
 
@@ -1311,19 +1311,19 @@ window.CAMINO_DATA = {
       { es: 'Que tengas un buen día', pt: 'Tenha um bom dia' },
       { es: 'Estoy orando por ti', pt: 'Estou orando por você' },
     ] },
-    { title: 'Meu testemunho', icon: 'heart', color: '#E73B4C', bg: '#FFE6E9', items: [
+    { title: 'Meu testemunho', icon: 'heart', color: '#D32536', bg: '#FFE6E9', items: [
       { es: 'Antes estaba perdido, ahora tengo paz', pt: 'Antes eu estava perdido, agora tenho paz' },
       { es: 'Dios cambió mi vida', pt: 'Deus mudou a minha vida' },
       { es: 'Encontré un propósito', pt: 'Encontrei um propósito' },
       { es: '¿Puedo contarte mi historia?', pt: 'Posso te contar a minha história?' },
     ] },
-    { title: 'Convite e fé', icon: 'cross', color: '#9D55FF', bg: '#F5F0FF', items: [
+    { title: 'Convite e fé', icon: 'cross', color: '#8337EC', bg: '#F5F0FF', items: [
       { es: 'Dios te ama y tiene un plan para ti', pt: 'Deus te ama e tem um plano para você' },
       { es: '¿Puedo orar por ti?', pt: 'Posso orar por você?' },
       { es: '¿Te gustaría venir a una reunión?', pt: 'Você gostaria de vir a uma reunião?' },
       { es: '¿Quieres conocer a Jesús?', pt: 'Quer conhecer Jesus?' },
     ] },
-    { title: 'Respostas a objeções', icon: 'chat', color: '#3C76E8', bg: '#E5EEFF', items: [
+    { title: 'Respostas a objeções', icon: 'chat', color: '#2B63D4', bg: '#E5EEFF', items: [
       { es: 'Respeto tu opinión', pt: 'Respeito a sua opinião' },
       { es: 'No vengo a juzgar', pt: 'Não venho julgar' },
       { es: 'Yo también tenía dudas', pt: 'Eu também tinha dúvidas' },

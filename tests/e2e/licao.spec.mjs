@@ -17,7 +17,7 @@ test('ao errar, explica e espera o aluno; ao acertar, avança sozinho', async ({
   await page.locator('.opt[data-i="1"]').click(); // "De nada"
   await act(page, 'verify').click();
   await page.clock.runFor(60_000);
-  await expect(page.getByText('Quase! A resposta é')).toBeVisible();
+  await expect(page.locator('.feedback .ttl')).toHaveText('Quase! A resposta é');
   await expect(page.locator('.why')).toContainText('Quer dizer “Por favor”');
   await expect(act(page, 'next')).toBeVisible();
   await evidence(page, 'erro-explicado');

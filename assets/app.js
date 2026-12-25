@@ -212,14 +212,14 @@
       '<ellipse cx="50" cy="15" rx="19" ry="5.5" fill="none" stroke="#FFCF8C" stroke-width="3"></ellipse>' +
       '<path d="M14 62 L4 56 L17 50 Z" fill="#EEF2FA" stroke="#CFD6E5" stroke-width="2"></path>' +
       '<ellipse cx="52" cy="61" rx="29" ry="25" fill="#FFFFFF" stroke="#CFD6E5" stroke-width="2.5"></ellipse>' +
-      '<path d="M40 52 q18 8 34 0 l-2 8 q-15 6 -30 0 Z" fill="#E73B4C"></path>' +
+      '<path d="M40 52 q18 8 34 0 l-2 8 q-15 6 -30 0 Z" fill="#D32536"></path>' +
       '<path d="M58 52 q22 5 18 26 q-14 2 -22 -11 Z" fill="#F7FAFF" stroke="#CFD6E5" stroke-width="2"></path>' +
       '<circle cx="58" cy="37" r="18" fill="#FFFFFF" stroke="#CFD6E5" stroke-width="2.5"></circle>' +
       '<path d="M75 37 L88 40 L75 44 Z" fill="#E8A13C"></path>' + eye + '</svg>';
   }
 
 
-  function heartsColor(h) { return h <= 1 ? '#E73B4C' : (h <= 2 ? '#E8A13C' : '#E73B4C'); }
+  function heartsColor(h) { return h <= 1 ? '#D32536' : (h <= 2 ? '#E8A13C' : '#D32536'); }
 
   // Uma conquista foi conquistada?
   function achEarned(a) {
@@ -260,16 +260,16 @@
         '<h1 class="ob-title">¡Hola! Eu sou a Paloma 🕊️</h1>' +
         '<p class="ob-text">Vou te acompanhar nessa jornada para você se virar em espanhol na viagem, puxar conversa com estranhos e compartilhar sua fé. Bora começar?</p>' +
         '</div>' +
-        '<div class="ob-cta"><button class="btn-3d" data-act="obNext" style="background:#1AC136;box-shadow:0 4px 0 #0B8C21;">VAMOS!</button></div>';
+        '<div class="ob-cta"><button class="btn-3d" data-act="obNext" style="background:#0C7C22;box-shadow:0 4px 0 #075416;">VAMOS!</button></div>';
     } else if (step === 1) {
       html += '<div class="ob-body">' +
         '<div style="margin-bottom:6px;">' + mascot(96, 'happy') + '</div>' +
         '<h1 class="ob-title">Como posso te chamar?</h1>' +
         '<p class="ob-text">Vou usar seu nome pra te incentivar pelo caminho.</p>' +
         '<input id="ob-name" class="ob-input" type="text" inputmode="text" autocomplete="given-name" ' +
-        'maxlength="24" placeholder="Seu nome" value="' + esc(S.name === 'Lucas' && !S.onboarded ? '' : S.name) + '">' +
+        'maxlength="24" aria-label="Seu nome" placeholder="Seu nome" value="' + esc(S.name === 'Lucas' && !S.onboarded ? '' : S.name) + '">' +
         '</div>' +
-        '<div class="ob-cta"><button class="btn-3d" data-act="obName" style="background:#1AC136;box-shadow:0 4px 0 #0B8C21;">CONTINUAR</button></div>';
+        '<div class="ob-cta"><button class="btn-3d" data-act="obName" style="background:#0C7C22;box-shadow:0 4px 0 #075416;">CONTINUAR</button></div>';
     } else {
       html += '<div class="ob-body" style="justify-content:flex-start;padding-top:8px;">' +
         '<h1 class="ob-title">Qual sua meta diária?</h1>' +
@@ -277,13 +277,13 @@
         '<div class="ob-goals">';
       GOALS.forEach(function (g) {
         var sel = S.obGoal === g.xp;
-        html += '<button class="ob-goal' + (sel ? ' sel' : '') + '" data-act="obGoal" data-xp="' + g.xp + '">' +
+        html += '<button class="ob-goal' + (sel ? ' sel' : '') + '" aria-pressed="' + sel + '" data-act="obGoal" data-xp="' + g.xp + '">' +
           '<div class="g-left"><span class="g-label">' + g.label + (g.xp === 50 ? ' · recomendado' : '') + '</span>' +
           '<span class="g-mins">' + g.mins + '</span></div>' +
           '<span class="g-xp">' + g.xp + ' XP</span></button>';
       });
       html += '</div></div>' +
-        '<div class="ob-cta"><button class="btn-3d" data-act="obFinish" style="background:#1AC136;box-shadow:0 4px 0 #0B8C21;">COMEÇAR A TRILHA</button></div>';
+        '<div class="ob-cta"><button class="btn-3d" data-act="obFinish" style="background:#0C7C22;box-shadow:0 4px 0 #075416;">COMEÇAR A TRILHA</button></div>';
     }
 
     html += '</div>';
@@ -291,53 +291,45 @@
   }
 
   function topbar() {
+    var st = currentStreak();
     return '<div class="topbar">' +
-      '<div class="flag" style="margin-right:auto;"></div>' +
-      '<div class="pill streak">' + svg(IC.flame, 15, '#E8730C') + '<span>' + currentStreak() + '</span></div>' +
-      '<div class="pill gemspill">' + gemIcon(15, '#0F9FB5') + '<span>' + fmt(S.gems) + '</span></div>' +
-      '<div class="pill xp">' + svg(IC.star, 15, '#E8A13C') + '<span>' + fmt(S.totalXp) + '</span></div>' +
-      '<div class="pill medals">' + svg(IC.heart, 15, '#E73B4C') + '<span>' + S.hearts + '</span></div>' +
+      '<div class="flag" style="margin-right:auto;" aria-hidden="true"></div>' +
+      '<div class="pill streak" role="img" aria-label="Ofensiva: ' + st + (st === 1 ? ' dia' : ' dias') + '">' + svg(IC.flame, 15, '#E8730C') + '<span>' + st + '</span></div>' +
+      '<div class="pill medals" role="img" aria-label="Vidas: ' + S.hearts + ' de ' + HEARTS_MAX + '">' + svg(IC.heart, 15, '#D32536') + '<span>' + S.hearts + '</span></div>' +
       '</div>';
   }
 
-  // Bloco "hoje": anel de meta diária + desafio do dia.
+  var CHEVRON = 'M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z';
+  function suggestion(act, icon, color, bg, title, sub) {
+    return '<button class="daily" data-act="' + act + '"><div class="d-ic" style="background:' + bg + ';">' + svg(icon, 22, color) + '</div>' +
+      '<div class="d-mid"><div class="d-t">' + title + '</div><div class="d-s">' + sub + '</div></div>' + svg(CHEVRON, 22, color) + '</button>';
+  }
+
+  // O que fazer agora: uma ação principal (próxima lição) e, no máximo, uma sugestão.
   function todayCard() {
     ensureDaily();
     var goal = S.dailyGoalXp || 50;
     var pct = Math.min(100, Math.round((S.xpToday / goal) * 100));
     var met = S.xpToday >= goal;
-    var ringColor = met ? '#1AC136' : '#E8A13C';
-
-    var html = '<div class="today">';
-    html += '<div class="today-ring">' + ring(pct, ringColor, 64) +
-      '<div class="tr-center">' + (met
-        ? svg(IC.checkC, 22, '#1AC136')
-        : '<span class="tr-pct">' + pct + '%</span>') + '</div></div>';
-    html += '<div class="today-mid"><div class="today-t">Meta diária</div>' +
-      '<div class="today-s">' + S.xpToday + ' / ' + goal + ' XP' + (met ? ' · concluída! 🎉' : '') + '</div></div>';
-    html += '</div>';
-
-    // desafio do dia
-    var doneToday = S.dailyDoneDate === todayStr();
-    var locked = S.progress < 1;
-    if (doneToday) {
-      html += '<div class="daily done"><div class="d-ic" style="background:#E7FEEA;">' + svg(IC.checkC, 22, '#1AC136') + '</div>' +
-        '<div class="d-mid"><div class="d-t">Desafio do dia</div><div class="d-s">Concluído! Volte amanhã 🔥</div></div></div>';
-    } else if (locked) {
-      html += '<div class="daily locked"><div class="d-ic" style="background:#EEF1F6;">' + svg(IC.lock, 20, '#9CA5B8') + '</div>' +
-        '<div class="d-mid"><div class="d-t">Desafio do dia</div><div class="d-s">Conclua sua 1ª lição para liberar</div></div></div>';
+    var next = TRAIL[S.progress];
+    var html = '<section class="hero"><div class="hero-top"><div class="mascot">' + mascot(56, 'happy') + '</div>' +
+      '<div class="hero-mid"><h1 class="t1">¡Hola, ' + esc(S.name) + '!</h1>' +
+      '<div class="t2">' + (met ? 'Meta de hoje concluída 🎉' : S.xpToday + ' de ' + goal + ' XP hoje') + '</div>' +
+      '<div class="goalbar" role="progressbar" aria-label="Meta de hoje" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + pct + '%;"></i></div></div></div>';
+    if (next) {
+      html += '<div class="hero-next">Próxima lição: <b>' + esc(next.lesson.title) + '</b></div>' +
+        '<button class="btn-3d go" data-act="start" data-gi="' + S.progress + '">' + (savedAt(S.progress) ? 'CONTINUAR' : 'COMEÇAR') + '</button>';
     } else {
-      html += '<button class="daily" data-act="startDaily"><div class="d-ic" style="background:#FFF1E0;">' + svg(IC.flame, 22, '#E8730C') + '</div>' +
-        '<div class="d-mid"><div class="d-t">Desafio do dia</div><div class="d-s">Revisão rápida · bônus de XP e 💎</div></div>' +
-        svg('M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z', 22, '#E8A13C') + '</button>';
+      html += '<div class="hero-next">Você concluiu a trilha inteira. ¡Felicidades!</div>' +
+        '<button class="btn-3d go" data-act="practice">REVISAR</button>';
     }
+    html += '</section>';
 
-    // revisão espaçada: aparece só quando há itens vencidos
     var due = srsDue().length;
-    if (due > 0) {
-      html += '<button class="daily" data-act="startReview" style="margin-bottom:8px;"><div class="d-ic" style="background:#E5F0FF;">' + svg(IC.book, 22, '#3C76E8') + '</div>' +
-        '<div class="d-mid"><div class="d-t">Revisão</div><div class="d-s">' + due + ' ' + (due === 1 ? 'item para revisar' : 'itens para revisar') + ' · fixe o que aprendeu</div></div>' +
-        svg('M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z', 22, '#3C76E8') + '</button>';
+    if (S.progress > 0 && S.dailyDoneDate !== todayStr()) {
+      html += suggestion('startDaily', IC.flame, '#A84B05', '#FFF1E0', 'Desafio do dia', 'Revisão rápida, sem perder vidas');
+    } else if (due > 0) {
+      html += suggestion('startReview', IC.book, '#2B63D4', '#E5F0FF', 'Revisão', due + (due === 1 ? ' item para fixar' : ' itens para fixar'));
     }
     return html;
   }
@@ -353,36 +345,29 @@
     var html = topbar();
     html += '<div class="scroll" style="padding:16px 18px 28px;">';
 
-    // saudação + bloco "hoje": sempre presentes (status do dia, não do nível),
-    // mantendo o topo estável ao navegar entre níveis — evita content shift.
-    html += '<div class="greet"><div class="mascot">' + mascot(56, 'happy') + '</div>' +
-      '<div style="flex:1;"><div class="t1">¡Hola, ' + esc(S.name) + '!</div>' +
-      '<div class="t2">Pronto para a missão de hoje?</div></div></div>';
     html += todayCard();
 
-    // banner do nível (com navegação entre níveis desbloqueados)
+    // nível em foco, com navegação entre os já abertos
     var pct = b.size ? Math.round((doneInLevel / b.size) * 100) : 0;
-    html += '<div class="level-banner" style="background:linear-gradient(135deg,' + lv.accent + ',' + lv.accentDk + ');">' +
+    html += '<div class="level-banner" style="background:' + lv.accentDk + ';">' +
       '<div class="lb-top">' +
-      '<button class="lb-nav" ' + (li > 0 ? 'data-act="levelPrev"' : 'disabled') + '>' +
+      '<button class="lb-nav" aria-label="Nível anterior" ' + (li > 0 ? 'data-act="levelPrev"' : 'disabled') + '>' +
       svg('M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z', 22, '#fff') + '</button>' +
-      '<div class="lb-mid"><div class="lb-step">NÍVEL ' + (li + 1) + ' DE ' + DATA.levels.length + ' · ' + esc(lv.short) + '</div>' +
-      '<div class="lb-name">' + esc(lv.name) + '</div></div>' +
-      '<button class="lb-nav" ' + (li < maxLevel ? 'data-act="levelNext"' : 'disabled') + '>' +
-      svg('M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z', 22, '#fff') + '</button>' +
+      '<div class="lb-mid"><h2 class="lb-name">' + esc(lv.name) + '</h2></div>' +
+      '<button class="lb-nav" aria-label="Próximo nível" ' + (li < maxLevel ? 'data-act="levelNext"' : 'disabled') + '>' +
+      svg(CHEVRON, 22, '#fff') + '</button>' +
       '</div>' +
-      '<div class="lb-tag">' + esc(lv.tagline) + '</div>' +
       '<div class="lb-bar"><i style="width:' + pct + '%;"></i></div>' +
-      '<div class="lb-foot"><span>' + doneInLevel + '/' + b.size + ' lições</span>' +
-      '<button class="lb-all" data-act="goLevels">ver níveis ›</button></div>' +
+      '<div class="lb-foot"><span>' + doneInLevel + ' de ' + b.size + ' lições</span>' +
+      '<button class="lb-all" data-act="goLevels">Ver todos os níveis</button></div>' +
       '</div>';
 
     // módulos do nível + nós
     lv.modules.forEach(function (mod) {
       html += '<div class="unit">';
       html += '<div class="unit-banner" style="background:' + mod.color + ';box-shadow:0 4px 0 ' + mod.shadow + ';">' +
-        '<div style="flex:1;"><div class="label">MÓDULO · ' + esc(mod.theme) + '</div>' +
-        '<div class="title">' + esc(mod.title) + '</div></div>' +
+        '<div style="flex:1;"><div class="label">' + esc(mod.theme) + '</div>' +
+        '<h3 class="title">' + esc(mod.title) + '</h3></div>' +
         '<div class="ico">' + svg(IC[mod.icon], 22, '#fff') + '</div></div>';
 
       html += '<div class="nodes">';
@@ -392,10 +377,10 @@
         var color = locked ? 'var(--c-locked)' : mod.color;
         var shadow = locked ? 'var(--c-locked-dk)' : mod.shadow;
         var iconPath = locked ? IC.lock : IC[l.icon];
-        var iconColor = locked ? '#9CA5B8' : '#fff';
+        var iconColor = locked ? '#5C667B' : '#fff';
         var off = pattern[(gi - b.start) % 8];
 
-        html += '<div class="node-wrap" style="transform:translateX(' + off + 'px);">';
+        html += '<div class="node-wrap' + (isCurrent ? ' current' : '') + '" style="transform:translateX(' + off + 'px);">';
         if (isCurrent) {
           html += '<div class="node-start-tip" style="border-color:' + mod.color + ';color:' + mod.color + ';">' + (savedAt(gi) ? 'CONTINUAR' : 'COMEÇAR') +
             '<span class="arrow" style="border-top-color:' + mod.color + ';"></span></div>';
@@ -404,7 +389,7 @@
         var clickable = isCurrent || isDone;
         html += '<button class="node' + (isDone ? ' done' : '') + '" ' +
           (clickable ? 'data-act="start" data-gi="' + gi + '"' : 'disabled') +
-          (isDone ? ' aria-label="Refazer lição" title="Refazer (revisão)"' : '') +
+          ' aria-label="' + esc(l.title) + (isDone ? ', concluída. Refazer' : (locked ? ', bloqueada' : '')) + '"' +
           ' style="background:' + color + ';box-shadow:0 6px 0 ' + shadow + ';">' +
           svg(iconPath, 34, iconColor) + '</button>';
         if (isDone) {
@@ -414,7 +399,7 @@
         if (!locked && l.teach && l.teach.length) {
           html += '<div class="node-teach" title="Tem tela Aprenda">' + svg(IC.book, 12, '#5C19B1') + '</div>';
         }
-        html += '</div>';
+        html += '<div class="node-name' + (locked ? ' off' : '') + '" aria-hidden="true">' + esc(l.title) + '</div></div>';
       });
       html += '</div></div>';
     });
@@ -428,9 +413,9 @@
   function viewLevels() {
     var maxLevel = currentLevelIdx();
     var html = '<div class="lesson-head" style="justify-content:flex-start;gap:12px;">' +
-      '<button class="iconbtn" data-act="goHome">' +
-      svg('M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z', 24, '#9CA5B8') + '</button>' +
-      '<span style="font-size:17px;font-weight:800;color:#20293B;">Sua jornada</span></div>';
+      '<button class="iconbtn" data-act="goHome" aria-label="Voltar">' +
+      svg('M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z', 24, '#5C667B') + '</button>' +
+      '<h1 style="font-size:17px;font-weight:800;color:#20293B;">Sua jornada</h1></div>';
 
     html += '<div class="scroll" style="padding:6px 18px 28px;">';
     DATA.levels.forEach(function (lv, i) {
@@ -443,11 +428,11 @@
       var ring = locked ? '#E3E8F1' : lv.accent;
       var statusIco = levelDone(i)
         ? svg(IC.checkC, 22, lv.accent)
-        : (locked ? svg(IC.lock, 20, '#B6BECE') : svg(IC.flame, 20, lv.accent));
+        : (locked ? svg(IC.lock, 20, '#5C667B') : svg(IC.flame, 20, lv.accent));
       html += '<button class="level-card" ' + (locked ? 'disabled' : 'data-act="openLevel" data-li="' + i + '"') +
         ' style="background:' + bg + ';border-color:' + (isCur ? lv.accent : '#E9EDF4') + ';">' +
-        '<div class="lc-badge" style="background:' + (locked ? '#EEF1F6' : lv.accent) + ';color:' + (locked ? '#9CA5B8' : '#fff') + ';">' + esc(lv.short) + '</div>' +
-        '<div class="lc-mid"><div class="lc-name" style="color:' + (locked ? '#9CA5B8' : '#20293B') + ';">' + esc(lv.name) + '</div>' +
+        '<div class="lc-badge" style="background:' + (locked ? '#EEF1F6' : lv.accentDk) + ';color:' + (locked ? '#5C667B' : '#fff') + ';">' + esc(lv.short) + '</div>' +
+        '<div class="lc-mid"><div class="lc-name" style="color:' + (locked ? '#5C667B' : '#20293B') + ';">' + esc(lv.name) + '</div>' +
         '<div class="lc-tag">' + esc(lv.tagline) + '</div>' +
         '<div class="lc-bar"><i style="width:' + pct + '%;background:' + ring + ';"></i></div></div>' +
         '<div class="lc-status">' + statusIco + '</div>' +
@@ -462,7 +447,7 @@
     var lv = DATA.levels[S.levelUpIdx] || DATA.levels[0];
     var next = DATA.levels[S.levelUpIdx + 1];
     var html = '<div class="complete"><div class="confetti">';
-    var palette = ['#E73B4C', '#3C76E8', '#9D55FF', '#1AC136', '#E8A13C'];
+    var palette = ['#D32536', '#2B63D4', '#8337EC', '#1AC136', '#E8A13C'];
     for (var i = 0; i < 26; i++) {
       var left = Math.round((i * 53 + 7) % 100);
       var size = 8 + (i % 3) * 3;
@@ -487,14 +472,14 @@
   }
 
   function bottomnav(active) {
-    return '<div class="bottomnav">' +
-      '<button class="navbtn ' + (active === 'home' ? 'active' : '') + '" data-act="goHome">' +
-      svg(IC.map, 26, active === 'home' ? '#E73B4C' : '#9CA5B8') + '<span>Trilha</span></button>' +
-      '<button class="navbtn ' + (active === 'guide' ? 'active' : '') + '" data-act="goGuide">' +
-      svg(IC.book, 26, active === 'guide' ? '#E73B4C' : '#9CA5B8') + '<span>Bolso</span></button>' +
-      '<button class="navbtn ' + (active === 'profile' ? 'active' : '') + '" data-act="goProfile">' +
-      svg(IC.account, 26, active === 'profile' ? '#E73B4C' : '#9CA5B8') + '<span>Perfil</span></button>' +
-      '</div>';
+    return '<nav class="bottomnav" aria-label="Principal">' +
+      '<button class="navbtn ' + (active === 'home' ? 'active" aria-current="page' : '') + '" data-act="goHome">' +
+      svg(IC.map, 26, active === 'home' ? '#D32536' : '#5C667B') + '<span>Trilha</span></button>' +
+      '<button class="navbtn ' + (active === 'guide' ? 'active" aria-current="page' : '') + '" data-act="goGuide">' +
+      svg(IC.book, 26, active === 'guide' ? '#D32536' : '#5C667B') + '<span>Bolso</span></button>' +
+      '<button class="navbtn ' + (active === 'profile' ? 'active" aria-current="page' : '') + '" data-act="goProfile">' +
+      svg(IC.account, 26, active === 'profile' ? '#D32536' : '#5C667B') + '<span>Perfil</span></button>' +
+      '</nav>';
   }
 
   // O conjunto de exercícios em curso (lição normal ou desafio diário).
@@ -509,8 +494,8 @@
     var spkPath = 'M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23M16.5,12C16.5,10.23 15.5,8.71 14,7.97V16C15.5,15.29 16.5,13.76 16.5,12M3,9V15H7L12,20V4L7,9H3Z';
 
     var html = '<div class="lesson-head">' +
-      '<button class="iconbtn" data-act="close">' + svg('M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z', 24, '#9CA5B8') + '</button>' +
-      '<span style="font-size:16px;font-weight:800;color:#20293B;">' + esc(lesson ? lesson.title : '') + '</span></div>';
+      '<button class="iconbtn" data-act="close" aria-label="Fechar">' + svg('M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z', 24, '#5C667B') + '</button>' +
+      '<h1 style="font-size:16px;font-weight:800;color:#20293B;">' + esc(lesson ? lesson.title : '') + '</h1></div>';
 
     html += '<div class="lesson-body">';
     html += '<div class="teach-head"><div class="mascot">' + mascot(58, 'happy') + '</div>' +
@@ -519,14 +504,14 @@
     html += '<div class="teach-list">';
     teach.forEach(function (t) {
       html += '<button class="teach-item" data-act="speakText" data-text="' + esc(t.es) + '">' +
-        '<div class="ti-ic">' + svg(spkPath, 22, '#9D55FF') + '</div>' +
+        '<div class="ti-ic">' + svg(spkPath, 22, '#8337EC') + '</div>' +
         '<div class="ti-tx"><div class="ti-es">' + esc(t.es) + '</div>' +
         '<div class="ti-pt">' + esc(t.pt) + '</div></div></button>';
     });
     html += '</div></div>';
 
     html += '<div class="footer"><div class="verify-wrap">' +
-      '<button class="btn-3d" data-act="teachDone" style="background:#1AC136;box-shadow:0 4px 0 #0B8C21;">COMEÇAR</button>' +
+      '<button class="btn-3d" data-act="teachDone" style="background:#0C7C22;box-shadow:0 4px 0 #075416;">COMEÇAR</button>' +
       '</div></div>';
     return html;
   }
@@ -588,14 +573,14 @@
       var text = options[i];
       var bg = '#fff', border = '#CFD6E5', color = '#20293B';
       if (S.checked) {
-        if (i === correct) { bg = '#E7FEEA'; border = '#1AC136'; color = '#0B8C21'; }
+        if (i === correct) { bg = '#E7FEEA'; border = '#1AC136'; color = '#08701A'; }
         else if (i === S.selected) { bg = '#FFF4E5'; border = '#E8A13C'; color = '#8E570B'; }
-      } else if (i === S.selected) { bg = '#E5EEFF'; border = '#3C76E8'; color = '#0D378C'; } // selecionado = azul (não "errado")
+      } else if (i === S.selected) { bg = '#E5EEFF'; border = '#2B63D4'; color = '#0D378C'; } // selecionado = azul (não "errado")
       html += '<div class="opt-row">';
-      html += '<button class="opt" ' + (S.checked ? 'disabled' : 'data-act="select" data-i="' + i + '"') +
-        ' style="background:' + bg + ';border-color:' + border + ';"><span style="color:' + color + ';">' +
+      html += '<button class="opt" ' + (S.checked ? 'disabled' : 'data-act="select" data-i="' + i + '" aria-pressed="' + (i === S.selected) + '"') +
+        (spk ? ' lang="es"' : '') + ' style="background:' + bg + ';border-color:' + border + ';"><span style="color:' + color + ';">' +
         esc(text) + '</span></button>';
-      if (spk) html += '<button class="opt-audio" data-act="speakOpt" data-text="' + esc(text) + '" aria-label="Ouvir">' + svg(SPEAKER_PATH, 18, '#9D55FF') + '</button>';
+      if (spk) html += '<button class="opt-audio" data-act="speakOpt" data-text="' + esc(text) + '" aria-label="Ouvir: ' + esc(text) + '">' + svg(SPEAKER_PATH, 18, '#8337EC') + '</button>';
       html += '</div>';
     });
     return html + '</div>';
@@ -618,8 +603,8 @@
     var hc = heartsColor(S.hearts);
 
     var html = '<div class="lesson-head">' +
-      '<button class="iconbtn" data-act="close">' + svg('M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z', 24, '#9CA5B8') + '</button>' +
-      '<div class="progress"><i style="width:' + pct + '%;"></i></div>' +
+      '<button class="iconbtn" data-act="close" aria-label="Fechar">' + svg('M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z', 24, '#5C667B') + '</button>' +
+      '<div class="progress" role="progressbar" aria-label="Progresso da lição" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + pct + '%;"></i></div>' +
       (heartsAtStake()
         ? '<div class="hearts" style="color:' + hc + ';">' + svg(IC.heart, 18, hc) + '<span>' + S.hearts + '</span></div>'
         : '<div class="hearts free">Sem perder vidas</div>') +
@@ -627,21 +612,21 @@
 
     var shakeCls = (S.checked && !S.lastOk) ? ' style="animation:camShake 0.4s;"' : '';
     html += '<div class="lesson-body"' + shakeCls + '>';
-    html += '<div class="prompt">' + esc(ex.prompt || '') + '</div>';
+    html += '<h1 class="prompt">' + esc(ex.prompt || '') + '</h1>';
 
     // áudio
     if (ex.audioEs) {
-      html += '<div class="audio"><button class="play" data-act="speak">' +
+      html += '<div class="audio"><button class="play" data-act="speak" aria-label="Ouvir">' +
         svg('M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23M16.5,12C16.5,10.23 15.5,8.71 14,7.97V16C15.5,15.29 16.5,13.76 16.5,12M3,9V15H7L12,20V4L7,9H3Z', 30, '#fff') + '</button>';
       html += '<div style="flex:1;">';
-      if (!ex.dictation) html += '<div class="es">' + esc(ex.audioEs) + '</div>';
+      if (!ex.dictation) html += '<div class="es" lang="es">' + esc(ex.audioEs) + '</div>';
       else html += '<div class="hint">Toque para ouvir e monte a frase abaixo</div>';
       html += '<div class="wave">' +
         '<i style="height:11px;"></i><i style="height:20px;background:#B88DFF;"></i><i style="height:14px;"></i>' +
-        '<i style="height:24px;background:#9D55FF;"></i><i style="height:13px;"></i><i style="height:18px;background:#B88DFF;"></i></div>';
+        '<i style="height:24px;background:#8337EC;"></i><i style="height:13px;"></i><i style="height:18px;background:#B88DFF;"></i></div>';
       html += '</div>';
       html += '<button class="slow" data-act="speakSlow">' +
-        svg('M3,9V15H7L12,20V4L7,9H3M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23Z', 18, '#9D55FF') + '<span>Lento</span></button>';
+        svg('M3,9V15H7L12,20V4L7,9H3M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23Z', 18, '#8337EC') + '<span>Lento</span></button>';
       html += '</div>';
     }
 
@@ -661,15 +646,15 @@
       (S.dialogPath || []).forEach(function (step) {
         var pt = ex.turns[step.t];
         if (!pt) return;
-        html += '<div class="dlg-row npc"><div class="dlg-av">' + svg(accountP, 18, '#9CA5B8') + '</div>' +
+        html += '<div class="dlg-row npc"><div class="dlg-av">' + svg(accountP, 18, '#5C667B') + '</div>' +
           '<div class="dlg-bubble">' + esc(pt.npc) + '</div></div>';
         html += '<div class="dlg-row me"><div class="dlg-bubble">' + esc(pt.options[step.sel]) + '</div></div>';
       });
       // turno atual: fala do interlocutor
-      html += '<div class="dlg-row npc"><div class="dlg-av">' + svg(accountP, 18, '#9CA5B8') + '</div>' +
+      html += '<div class="dlg-row npc"><div class="dlg-av">' + svg(accountP, 18, '#5C667B') + '</div>' +
         '<div class="dlg-bubble">' + esc(turn.npc) +
         (turn.npcPt ? '<span class="dlg-pt">' + esc(turn.npcPt) + '</span>' : '') +
-        '<button class="dlg-audio" data-act="speakOpt" data-text="' + esc(turn.npc) + '">' + svg(SPEAKER_PATH, 16, '#9CA5B8') + '</button>' +
+        '<button class="dlg-audio" aria-label="Ouvir" data-act="speakOpt" data-text="' + esc(turn.npc) + '">' + svg(SPEAKER_PATH, 16, '#5C667B') + '</button>' +
         '</div></div>';
       // se já respondeu, mostra a resposta escolhida/correta nesta volta
       if (S.checked) {
@@ -690,14 +675,14 @@
     // PIC (toque na imagem / emoji)
     if (isPic) {
       var spkP = 'M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23M16.5,12C16.5,10.23 15.5,8.71 14,7.97V16C15.5,15.29 16.5,13.76 16.5,12M3,9V15H7L12,20V4L7,9H3Z';
-      html += '<div class="pic-word"><button class="play sm" data-act="speak">' + svg(spkP, 26, '#fff') + '</button>' +
-        '<div class="es">' + esc(ex.es) + '</div></div>';
+      html += '<div class="pic-word"><button class="play sm" data-act="speak" aria-label="Ouvir">' + svg(spkP, 26, '#fff') + '</button>' +
+        '<div class="es" lang="es">' + esc(ex.es) + '</div></div>';
       var pOrder = (S.optOrder && S.optOrder.length === ex.options.length) ? S.optOrder : ex.options.map(function (_, i) { return i; });
       html += '<div class="pic-grid">';
       pOrder.forEach(function (i) {
         var border = '#CFD6E5';
         if (S.checked) { if (i === ex.correct) border = '#1AC136'; else if (i === S.selected) border = '#E8A13C'; }
-        else if (i === S.selected) border = '#9D55FF';
+        else if (i === S.selected) border = '#8337EC';
         html += '<button class="pic-opt" ' + (S.checked ? 'disabled' : 'data-act="select" data-i="' + i + '"') +
           ' style="border-color:' + border + ';">' + esc(ex.options[i]) + '</button>';
       });
@@ -724,14 +709,14 @@
       var micPath = 'M12,2A3,3 0 0,1 15,5V11A3,3 0 0,1 9,11V5A3,3 0 0,1 12,2M19,11C19,14.53 16.39,17.44 13,17.93V21H11V17.93C7.61,17.44 5,14.53 5,11H7A5,5 0 0,0 12,16A5,5 0 0,0 17,11H19Z';
       var spkPath = 'M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23M16.5,12C16.5,10.23 15.5,8.71 14,7.97V16C15.5,15.29 16.5,13.76 16.5,12M3,9V15H7L12,20V4L7,9H3Z';
       html += '<div class="speak">';
-      html += '<div class="speak-phrase"><button class="play sm" data-act="speak">' + svg(spkPath, 26, '#fff') + '</button>' +
+      html += '<div class="speak-phrase"><button class="play sm" data-act="speak" aria-label="Ouvir">' + svg(spkPath, 26, '#fff') + '</button>' +
         '<div style="flex:1;"><div class="es">' + esc(ex.es) + '</div>' +
         (ex.pt ? '<div class="hint">' + esc(ex.pt) + '</div>' : '') + '</div></div>';
       if (S.speakMode === 'fallback') {
         html += '<div class="mic-label">Seu navegador não reconhece voz aqui. Ouça e repita em voz alta.</div>';
-        if (!S.checked) html += '<button class="btn-3d" data-act="speakSelfOk" style="margin-top:6px;background:#9D55FF;box-shadow:0 4px 0 #7A26E0;">JÁ REPETI EM VOZ ALTA</button>';
+        if (!S.checked) html += '<button class="btn-3d" data-act="speakSelfOk" style="margin-top:6px;background:#8337EC;box-shadow:0 4px 0 #6A1FC7;">JÁ REPETI EM VOZ ALTA</button>';
       } else if (!S.checked) {
-        html += '<button class="mic' + (st === 'listening' ? ' on' : '') + '" data-act="micStart">' + svg(micPath, 36, '#fff') + '</button>';
+        html += '<button class="mic' + (st === 'listening' ? ' on' : '') + '" aria-label="Falar" data-act="micStart">' + svg(micPath, 36, '#fff') + '</button>';
         html += '<div class="mic-label">' + (st === 'listening' ? 'Ouvindo… fale agora 🎤' : 'Toque no microfone e fale') + '</div>';
         html += '<button class="speak-skip" data-act="speakSkip">Não consigo falar agora</button>';
       }
@@ -815,7 +800,7 @@
 
     html += '<div class="footer">';
     if (S.checked) {
-      var fg = S.lastOk ? '#0B8C21' : '#8E570B';
+      var fg = S.lastOk ? '#08701A' : '#8E570B';
       var icon = S.lastOk ? IC.checkC : IC.alert;
       var title = S.lastOk ? (isSpeak ? '¡Bien dicho!' : (isMatch ? '¡Perfecto!' : '¡Muy bien!')) : (isSpeak ? 'Continue praticando — imite o áudio' : (isDialog ? 'Quase! Veja uma boa resposta' : 'Quase! A resposta é'));
       html += '<div class="feedback" style="background:' + footerBg + ';">' +
@@ -833,11 +818,11 @@
     if (isGrammar) {
       // carta de regra: só "ENTENDI" para avançar (instrucional, sem verificar)
       html += '<div class="verify-wrap">' +
-        '<button class="btn-3d" data-act="next" style="color:#fff;background:#1AC136;box-shadow:0 4px 0 #0B8C21;">ENTENDI</button></div>';
+        '<button class="btn-3d" data-act="next" style="color:#fff;background:#0C7C22;box-shadow:0 4px 0 #075416;">ENTENDI</button></div>';
     } else if (showBtn) {
-      var vBg = !enabled ? '#E3E8F1' : (S.checked && !S.lastOk ? '#E8A13C' : '#1AC136');
-      var vColor = !enabled ? '#9CA5B8' : '#fff';
-      var vShadow = !enabled ? '#C2CADB' : (S.checked && !S.lastOk ? '#C27B17' : '#0B8C21');
+      var vBg = !enabled ? '#E3E8F1' : (S.checked && !S.lastOk ? '#94590B' : '#0C7C22');
+      var vColor = !enabled ? '#5C667B' : '#fff';
+      var vShadow = !enabled ? '#C2CADB' : (S.checked && !S.lastOk ? '#6E4106' : '#075416');
       var vLabel = S.checked ? 'CONTINUAR' : 'VERIFICAR';
       var vAct = enabled ? (S.checked ? 'next' : 'verify') : '';
       html += '<div class="verify-wrap" style="background:' + footerBg + ';">' +
@@ -855,7 +840,7 @@
     // cartas de gramática são instrucionais; não contam na precisão
     var gradable = (S.activeExercises || []).filter(function (e) { return e.type !== 'grammar'; }).length - S.skipped;
     var accuracy = gradable > 0 ? Math.round((S.correct / gradable) * 100) : 100;
-    var palette = ['#E73B4C', '#3C76E8', '#9D55FF', '#1AC136', '#E8A13C'];
+    var palette = ['#D32536', '#2B63D4', '#8337EC', '#1AC136', '#E8A13C'];
 
     var html = '<div class="complete"><div class="confetti">';
     for (var i = 0; i < 22; i++) {
@@ -872,16 +857,16 @@
       '<h1>' + (S.daily ? '¡Desafío completado!' : ((S.review || S.replay) ? '¡Repaso completado!' : '¡Lección completada!')) + '</h1>' +
       '<div class="sub">Você acertou ' + S.correct + ' de ' + gradable + ' · siga firme na missão!</div>' +
       '<div class="stat-cards">' +
-      '<div class="stat-card" style="border-color:#FFE8C9;"><div class="cap" style="background:#E8A13C;">XP GANHO</div>' +
+      '<div class="stat-card" style="border-color:#FFE8C9;"><div class="cap" style="background:#94590B;">XP GANHO</div>' +
       '<div class="val" style="color:#8E570B;">' + svg(IC.star, 18, '#E8A13C') + '+' + S.gainedXp + '</div></div>' +
-      '<div class="stat-card" style="border-color:#C9F0F6;"><div class="cap" style="background:#0F9FB5;">GEMAS</div>' +
+      '<div class="stat-card" style="border-color:#C9F0F6;"><div class="cap" style="background:#0B7285;">GEMAS</div>' +
       '<div class="val" style="color:#0B6E7E;">' + gemIcon(18, '#0F9FB5') + '+' + S.gainedGems + '</div></div>' +
-      '<div class="stat-card" style="border-color:#CCFED5;"><div class="cap" style="background:#1AC136;">PRECISÃO</div>' +
-      '<div class="val" style="color:#0B8C21;">' + svg(IC.checkC, 18, '#1AC136') + accuracy + '%</div></div>' +
+      '<div class="stat-card" style="border-color:#CCFED5;"><div class="cap" style="background:#0C7C22;">PRECISÃO</div>' +
+      '<div class="val" style="color:#08701A;">' + svg(IC.checkC, 18, '#1AC136') + accuracy + '%</div></div>' +
       '</div></div>';
 
     html += '<div class="verify-wrap" style="position:relative;z-index:1;">' +
-      '<button class="btn-3d" data-act="finish" style="background:#1AC136;box-shadow:0 4px 0 #0B8C21;">CONTINUAR</button></div>';
+      '<button class="btn-3d" data-act="finish" style="background:#0C7C22;box-shadow:0 4px 0 #075416;">CONTINUAR</button></div>';
     html += '</div>';
     return html;
   }
@@ -892,29 +877,29 @@
 
   function viewLives() {
     var html = '<div class="lives"><div class="lesson-head">' +
-      '<button class="iconbtn" data-act="close">' + svg('M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z', 24, '#9CA5B8') + '</button></div>';
+      '<button class="iconbtn" data-act="close" aria-label="Fechar">' + svg('M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z', 24, '#5C667B') + '</button></div>';
 
     html += '<div class="center"><div style="position:relative;" class="pop">' + mascot(132, 'sad') +
       '<div class="badge-heart">' +
-      svg('M12.1,18.55L12,18.65L11.89,18.55C7.14,14.24 4,11.39 4,8.5C4,6.5 5.5,5 7.5,5C9.04,5 10.54,6 11.07,7.36H12.93C13.46,6 14.96,5 16.5,5C18.5,5 20,6.5 20,8.5C20,11.39 16.86,14.24 12.1,18.55M16.5,3C14.76,3 13.09,3.81 12,5.08C10.91,3.81 9.24,3 7.5,3C4.42,3 2,5.41 2,8.5C2,12.27 5.4,15.36 10.55,20.03L12,21.35L13.45,20.03C18.6,15.36 22,12.27 22,8.5C22,5.41 19.58,3 16.5,3M9.1,8L8,9.1L10.9,12L8,14.9L9.1,16L12,13.1L14.9,16L16,14.9L13.1,12L16,9.1L14.9,8L12,10.9L9.1,8Z', 22, '#E73B4C') +
+      svg('M12.1,18.55L12,18.65L11.89,18.55C7.14,14.24 4,11.39 4,8.5C4,6.5 5.5,5 7.5,5C9.04,5 10.54,6 11.07,7.36H12.93C13.46,6 14.96,5 16.5,5C18.5,5 20,6.5 20,8.5C20,11.39 16.86,14.24 12.1,18.55M16.5,3C14.76,3 13.09,3.81 12,5.08C10.91,3.81 9.24,3 7.5,3C4.42,3 2,5.41 2,8.5C2,12.27 5.4,15.36 10.55,20.03L12,21.35L13.45,20.03C18.6,15.36 22,12.27 22,8.5C22,5.41 19.58,3 16.5,3M9.1,8L8,9.1L10.9,12L8,14.9L9.1,16L12,13.1L14.9,16L16,14.9L13.1,12L16,9.1L14.9,8L12,10.9L9.1,8Z', 22, '#D32536') +
       '</div></div>' +
       '<h1>¡Te quedaste sin vidas!</h1>' +
       '<div class="sub">' + (S.hearts > 0 ? 'Você já recuperou ' + S.hearts + (S.hearts === 1 ? ' vida.' : ' vidas.') + ' Pode continuar!'
         : 'A próxima vida chega em cerca de ' + minutesToHeart() + ' min. Ou ganhe ' + PRACTICE_HEARTS + ' agora, revisando o que você já viu.') + '</div>' +
       '<div class="hearts-row">';
-    for (var i = 0; i < HEARTS_MAX; i++) html += svg(IC.heart, 26, i < S.hearts ? '#E73B4C' : '#E9EDF4');
+    for (var i = 0; i < HEARTS_MAX; i++) html += svg(IC.heart, 26, i < S.hearts ? '#D32536' : '#E9EDF4');
     html += '</div></div>';
 
     var canAfford = S.gems >= REVIVE_COST;
     html += '<div class="actions">' +
-      (S.hearts > 0 ? '<button class="btn-3d" data-act="livesGo" style="background:#1AC136;box-shadow:0 4px 0 #0B8C21;">CONTINUAR</button>' : '') +
-      (S.hearts > 0 ? '' : '<button class="btn-3d" data-act="practice" style="background:#1AC136;box-shadow:0 4px 0 #0B8C21;">REVISAR E GANHAR ' + PRACTICE_HEARTS + ' VIDAS</button>') +
+      (S.hearts > 0 ? '<button class="btn-3d" data-act="livesGo" style="background:#0C7C22;box-shadow:0 4px 0 #075416;">CONTINUAR</button>' : '') +
+      (S.hearts > 0 ? '' : '<button class="btn-3d" data-act="practice" style="background:#0C7C22;box-shadow:0 4px 0 #075416;">REVISAR E GANHAR ' + PRACTICE_HEARTS + ' VIDAS</button>') +
       '<button class="btn-3d" ' + (canAfford ? 'data-act="revive"' : 'disabled') +
-      ' style="background:' + (canAfford ? '#E73B4C' : '#E3E8F1') + ';color:' + (canAfford ? '#fff' : '#9CA5B8') +
+      ' style="background:' + (canAfford ? '#D32536' : '#E3E8F1') + ';color:' + (canAfford ? '#fff' : '#5C667B') +
       ';box-shadow:0 4px 0 ' + (canAfford ? '#C71C2D' : '#C2CADB') + ';display:flex;align-items:center;justify-content:center;gap:8px;">' +
-      gemIcon(18, canAfford ? '#fff' : '#9CA5B8') + 'RECUPERAR · ' + REVIVE_COST + ' GEMAS</button>' +
+      gemIcon(18, canAfford ? '#fff' : '#5C667B') + 'RECUPERAR · ' + REVIVE_COST + ' GEMAS</button>' +
       (canAfford ? '' : '<div class="lives-hint">Você tem ' + S.gems + ' 💎. Faça lições para ganhar mais.</div>') +
-      '<button class="btn-3d" data-act="close" style="background:#F0F3FA;color:#9CA5B8;box-shadow:none;padding:14px;font-size:14px;">SAIR DA LIÇÃO</button>' +
+      '<button class="btn-3d" data-act="close" style="background:#F0F3FA;color:#5C667B;box-shadow:none;padding:14px;font-size:14px;">SAIR DA LIÇÃO</button>' +
       '</div></div>';
     return html;
   }
@@ -926,22 +911,23 @@
     var curLv = DATA.levels[currentLevelIdx()];
 
     var html = '<div class="scroll">';
-    html += '<div class="profile-head"><div class="avatar" data-act="rename">' + initials + '</div>' +
-      '<div><div class="pname" data-act="rename">' + esc(name) + '</div>' +
+    html += '<div class="profile-head"><div class="avatar" aria-hidden="true">' + initials + '</div>' +
+      '<div><h1 class="pname">' + esc(name) + '</h1>' +
       '<div class="prole">Missionário em formação · nível ' + esc(curLv.name) + '</div></div></div>';
 
     html += '<div class="stats">' +
-      '<div class="stat" style="background:#FFF4E5;"><div class="n" style="color:#8E570B;">' + fmt(S.totalXp) + '</div><div class="l" style="color:#C27B17;">XP total</div></div>' +
+      '<div class="stat" style="background:#FFF4E5;"><div class="n" style="color:#8E570B;">' + fmt(S.totalXp) + '</div><div class="l" style="color:#8E570B;">XP total</div></div>' +
       '<div class="stat" style="background:#E5EEFF;"><div class="n" style="color:#0D378C;">' + S.progress + '</div><div class="l" style="color:#1446AB;">Lições</div></div>' +
+      '<div class="stat" style="background:#E3F7FB;"><div class="n" style="color:#0B5C6B;">' + fmt(S.gems) + '</div><div class="l" style="color:#0B5C6B;">Gemas</div></div>' +
       '<div class="stat" style="background:#FFE6E9;"><div class="n" style="color:#8D0A17;">' + medalsCount() + '</div><div class="l" style="color:#C71C2D;">Medalhas</div></div>' +
       '</div>';
 
     // progresso por tema (agrega todas as lições de cada tema na trilha)
-    html += '<div style="padding:6px 22px 4px;"><div class="section-ttl">Progresso por tema</div>';
+    html += '<div style="padding:6px 22px 4px;"><h2 class="section-ttl">Progresso por tema</h2>';
     var THEMES = [
-      { theme: 'Viagem', color: '#3C76E8' },
-      { theme: 'Conversa', color: '#9D55FF' },
-      { theme: 'Evangelização', color: '#E73B4C' },
+      { theme: 'Viagem', color: '#2B63D4' },
+      { theme: 'Conversa', color: '#8337EC' },
+      { theme: 'Evangelização', color: '#D32536' },
     ];
     THEMES.forEach(function (th) {
       var inTheme = TRAIL.filter(function (t) { return t.module.theme === th.theme; });
@@ -955,44 +941,44 @@
     html += '</div>';
 
     // conquistas
-    html += '<div style="padding:14px 22px 20px;"><div class="section-ttl">Conquistas</div><div class="ach-grid">';
+    html += '<div style="padding:14px 22px 20px;"><h2 class="section-ttl">Conquistas</h2><div class="ach-grid">';
     DATA.achievements.forEach(function (a) {
       var earned = achEarned(a);
       var bg = earned ? a.bg : '#F0F3FA';
       var ring = earned ? a.c : '#E3E8F1';
-      var iconColor = earned ? a.c : '#B6BECE';
-      var labelColor = earned ? '#363D4D' : '#9CA5B8';
+      var iconColor = earned ? a.c : '#5C667B';
+      var labelColor = earned ? '#363D4D' : '#5C667B';
       html += '<div class="ach"><div class="medal" style="background:' + bg + ';border-color:' + ring + ';">' +
         svg(IC[a.icon], 28, iconColor) + '</div><span class="nm" style="color:' + labelColor + ';">' + esc(a.name) + '</span></div>';
     });
     html += '</div></div>';
 
     // preferências
-    html += '<div style="padding:0 22px 8px;"><div class="section-ttl">Meta diária</div>';
+    html += '<div style="padding:0 22px 8px;"><h2 class="section-ttl">Meta diária</h2>';
     html += '<div class="goal-grid">';
     GOALS.forEach(function (g) {
       var sel = S.dailyGoalXp === g.xp;
-      html += '<button class="goal-opt' + (sel ? ' sel' : '') + '" data-act="setGoal" data-xp="' + g.xp + '">' +
+      html += '<button class="goal-opt' + (sel ? ' sel' : '') + '" aria-pressed="' + sel + '" data-act="setGoal" data-xp="' + g.xp + '">' +
         '<span class="go-xp">' + g.xp + ' XP</span>' +
         '<span class="go-label">' + g.label + '</span>' +
         '<span class="go-mins">' + g.mins + '</span>' +
-        (sel ? '<span class="go-check">' + svg(IC.checkC, 16, '#E73B4C') + '</span>' : '') +
+        (sel ? '<span class="go-check">' + svg(IC.checkC, 16, '#D32536') + '</span>' : '') +
         '</button>';
     });
     html += '</div>';
 
-    html += '<div class="section-ttl" style="margin-top:18px;">Preferências</div>' +
+    html += '<h2 class="section-ttl" style="margin-top:18px;">Preferências</h2>' +
       '<button class="pref-row" data-act="rename">' +
-      '<div class="pref-ic" style="background:#E5EEFF;">' + svg(IC.account, 20, '#3C76E8') + '</div>' +
+      '<div class="pref-ic" style="background:#E5EEFF;">' + svg(IC.account, 20, '#2B63D4') + '</div>' +
       '<div class="pref-txt"><span class="pref-t">Nome</span>' +
       '<span class="pref-s">' + esc(name) + '</span></div>' +
       svg('M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z', 22, '#C2CADB') + '</button>' +
-      '<button class="pref-row" data-act="toggleSound">' +
+      '<button class="pref-row" role="switch" aria-checked="' + S.soundOn + '" data-act="toggleSound">' +
       '<div class="pref-ic" style="background:' + (S.soundOn ? '#F5F0FF' : '#F0F3FA') + ';">' +
       svg(S.soundOn
         ? 'M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23M16.5,12C16.5,10.23 15.5,8.71 14,7.97V16C15.5,15.29 16.5,13.76 16.5,12M3,9V15H7L12,20V4L7,9H3Z'
         : 'M12,4L9.91,6.09L12,8.18M4.27,3L3,4.27L7.73,9H3V15H7L12,20V13.27L16.25,17.53C15.58,18.04 14.83,18.46 14,18.7V20.77C15.38,20.45 16.63,19.82 17.68,18.96L19.73,21L21,19.73L12,10.73M19,12C19,12.94 18.8,13.82 18.46,14.64L19.97,16.15C20.62,14.91 21,13.5 21,12C21,7.72 18,4.14 14,3.23V5.29C16.89,6.15 19,8.83 19,12Z',
-        20, S.soundOn ? '#9D55FF' : '#9CA5B8') + '</div>' +
+        20, S.soundOn ? '#8337EC' : '#5C667B') + '</div>' +
       '<div class="pref-txt"><span class="pref-t">Som</span>' +
       '<span class="pref-s">' + (S.soundOn ? 'Efeitos sonoros ligados' : 'Efeitos sonoros desligados') + '</span></div>' +
       '<div class="toggle' + (S.soundOn ? ' on' : '') + '"><i></i></div></button>' +
@@ -1013,7 +999,7 @@
     html += '<div class="scroll" style="padding:16px 18px 28px;">';
 
     html += '<div class="greet"><div class="mascot">' + mascot(56, 'happy') + '</div>' +
-      '<div style="flex:1;"><div class="t1">Guia de bolso</div>' +
+      '<div style="flex:1;"><h1 class="t1">Guia de bolso</h1>' +
       '<div class="t2">Versículos e frases para levar a campo.</div></div></div>';
 
     // segmented control
@@ -1023,29 +1009,29 @@
       '</div>';
 
     if (tab === 'verses') {
-      html += '<div class="guide-hint">Leia em voz alta e toque para ver a tradução. Tente memorizar! 🕊️</div>';
+      html += '<div class="guide-hint">Leia em voz alta e tente lembrar a tradução antes de ver.</div>';
       (DATA.verses || []).forEach(function (v, i) {
         var shown = !!S.versesShown[i];
-        html += '<div class="verse-card" data-act="verseToggle" data-i="' + i + '">' +
+        html += '<div class="verse-card">' +
           '<div class="vc-top"><span class="vc-ref">' + esc(v.ref) + '</span>' +
-          '<button class="vc-audio" data-act="speakText" data-text="' + esc(v.es) + '" aria-label="Ouvir">' + svg(SPEAKER_PATH, 18, '#9D55FF') + '</button></div>' +
-          '<div class="vc-es">' + esc(v.es) + '</div>' +
+          '<button class="vc-audio" data-act="speakText" data-text="' + esc(v.es) + '" aria-label="Ouvir ' + esc(v.ref) + '">' + svg(SPEAKER_PATH, 18, '#8337EC') + '</button></div>' +
+          '<div class="vc-es" lang="es">' + esc(v.es) + '</div>' +
           (shown
-            ? '<div class="vc-pt">' + esc(v.pt) + '</div>'
-            : '<div class="vc-pt tap">Toque para ver a tradução</div>') +
+            ? '<button class="vc-pt" data-act="verseToggle" data-i="' + i + '">' + esc(v.pt) + '</button>'
+            : '<button class="vc-pt tap" data-act="verseToggle" data-i="' + i + '">Ver a tradução</button>') +
           '</div>';
       });
     } else {
       html += '<div class="guide-hint">Toque em qualquer frase para ouvir a pronúncia.</div>';
       (DATA.pocket || []).forEach(function (g) {
         html += '<div class="pocket-group">' +
-          '<div class="pg-head" style="background:' + (g.bg || '#F0F3FA') + ';color:' + (g.color || '#363D4D') + ';">' +
+          '<div class="pg-head" style="background:' + (g.bg || '#F0F3FA') + ';">' +
           svg(IC[g.icon] || IC.star, 18, g.color || '#363D4D') + '<span>' + esc(g.title) + '</span></div>';
         (g.items || []).forEach(function (it) {
           html += '<button class="pocket-item" data-act="speakText" data-text="' + esc(it.es) + '">' +
             '<div class="pi-tx"><div class="pi-es">' + esc(it.es) + '</div>' +
             '<div class="pi-pt">' + esc(it.pt) + '</div></div>' +
-            svg(SPEAKER_PATH, 18, '#9D55FF') + '</button>';
+            svg(SPEAKER_PATH, 18, '#8337EC') + '</button>';
         });
         html += '</div>';
       });
@@ -1065,6 +1051,35 @@
   // (evita "voltar ao topo" ao trocar de nível, escolher meta, etc.).
   var _scrollByScreen = {};
   var _lastScreenKey = null;
+  var _lastViewKey = null;
+
+  // A tela é recriada a cada toque; sem isto, teclado e leitor de tela perderiam o lugar.
+  function keyOf(el) {
+    if (!el || !root.contains(el) || !el.getAttribute('data-act')) return null;
+    return ['data-act', 'data-i', 'data-id', 'data-gi', 'data-li', 'data-xp', 'data-tab', 'data-text'].map(function (k) { return el.getAttribute(k); }).join('|');
+  }
+  function placeFocus(key, changed) {
+    var el = null;
+    if (S.sheet) el = root.querySelector('.sheet input, .sheet .btn-3d');
+    else if (S.checked && S.screen === 'lesson') el = root.querySelector('.footer [data-act="next"]');
+    else if (key) el = Array.prototype.find.call(root.querySelectorAll('[data-act]'), function (b) { return keyOf(b) === key; });
+    if (!el && changed) el = root.querySelector('.screen');
+    if (el) try { el.focus({ preventScroll: true }); } catch (e) {}
+  }
+  function announce(text) { var l = document.getElementById('live'); if (l) l.textContent = text; }
+
+  // Janela do próprio app, no lugar das caixas do navegador.
+  function viewSheet() {
+    var sh = S.sheet;
+    if (!sh) return '';
+    return '<div class="sheet-bg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-t">' +
+      '<h2 id="sheet-t">' + esc(sh.title) + '</h2>' +
+      (sh.text ? '<p>' + esc(sh.text) + '</p>' : '') +
+      (sh.input != null ? '<input id="sheet-in" class="ob-input" type="text" maxlength="24" aria-label="' + esc(sh.title) + '" value="' + esc(sh.input) + '">' : '') +
+      '<button class="btn-3d' + (sh.danger ? ' danger' : ' go') + '" data-act="sheetOk">' + esc(sh.ok) + '</button>' +
+      '<button class="btn-plain" data-act="sheetCancel">Cancelar</button></div></div>';
+  }
+  function ask(sheet) { S.sheet = sheet; render(); }
 
   function render() {
     ensureDaily();
@@ -1088,8 +1103,13 @@
       case 'guide':    body = viewGuide(); break;
       default:         body = viewHome();
     }
-    root.innerHTML = '<div class="screen" data-screen="' + S.screen + '">' + body + '</div>' +
-      '<div class="toast" id="toast"></div>';
+    var focusKey = keyOf(document.activeElement);
+    var viewKey = S.screen + ':' + (S.screen === 'lesson' ? S.exIndex : (S.screen === 'onboarding' ? S.obStep : ''));
+    var changed = viewKey !== _lastViewKey;
+    _lastViewKey = viewKey;
+    root.innerHTML = '<main class="screen' + (changed ? ' enter' : '') + '" tabindex="-1" data-screen="' + S.screen + '"' + (S.sheet ? ' inert' : '') + '>' + body + '</main>' +
+      viewSheet() + '<div class="toast" id="toast" role="status"></div>';
+    placeFocus(focusKey, changed);
 
     // restaura o scroll se continuamos na mesma tela; senão, começa no topo
     var sc = root.querySelector('.scroll');
@@ -1112,7 +1132,7 @@
   // Confete leve + toast quando a meta diária é batida.
   function celebrateGoal(streak) {
     SFX.win();
-    var palette = ['#E73B4C', '#3C76E8', '#9D55FF', '#1AC136', '#E8A13C'];
+    var palette = ['#D32536', '#2B63D4', '#8337EC', '#1AC136', '#E8A13C'];
     var bits = '';
     for (var i = 0; i < 16; i++) {
       var left = Math.round((i * 53 + 9) % 100);
@@ -1513,7 +1533,7 @@
       S.checked = true; S.lastOk = ok;
       if (ok) SFX.correct();
       else { loseHeart(); SFX.wrong(); S.dialogAllOk = false; }
-      persist(); render(); scheduleAutoAdvance();
+      persist(); render(); announceResult(); scheduleAutoAdvance();
       return;
     }
     if (ex.type === 'mcq' || ex.type === 'cloze' || ex.type === 'pic' || ex.type === 'emoji') ok = S.selected === ex.correct;
@@ -1525,7 +1545,12 @@
     srsRecord(EX_ID_OF.get(ex), ok); // agenda a revisão espaçada deste item
     persist();
     render();
+    announceResult();
     scheduleAutoAdvance();
+  }
+  function announceResult() {
+    var fb = root.querySelector('.feedback');
+    announce(fb ? fb.innerText.replace(/\s+/g, ' ') : '');
   }
   // Avança sozinho só quando acerta. No erro, o aluno lê no tempo dele e toca em CONTINUAR.
   var _advanceTimer = null;
@@ -1762,6 +1787,14 @@
         goAfterLives();
         toast('Vidas recuperadas! 💖');
         break;
+      case 'sheetOk': {
+        var box = document.getElementById('sheet-in'), sh = S.sheet;
+        S.sheet = null;
+        if (sh) sh.then(box ? box.value : '');
+        render();
+        break;
+      }
+      case 'sheetCancel': S.sheet = null; render(); break;
       case 'livesGo': goAfterLives(); break;
       case 'startDaily': startDaily(); break;
       case 'startReview': startReview(); break;
@@ -1785,17 +1818,16 @@
       case 'speakSelfOk': S.speakHeard = ''; S.speakStatus = 'done'; commitSpeak(true); break;
       case 'speakRetry': speakRetry(); break;
       case 'rename': {
-        var nn = window.prompt('Como você quer ser chamado?', S.name);
-        if (nn && nn.trim()) set({ name: nn.trim().slice(0, 24) });
+        ask({ title: 'Como você quer ser chamado?', input: S.name, ok: 'SALVAR', then: function (v) { if (v.trim()) set({ name: v.trim().slice(0, 24) }); } });
         break;
       }
       case 'reset': {
-        if (window.confirm('Reiniciar todo o progresso? Esta ação não pode ser desfeita.')) {
+        ask({ title: 'Reiniciar todo o progresso?', text: 'Você perde lições, XP e conquistas. Não dá para desfazer.', ok: 'REINICIAR', danger: true, then: function () {
           try { localStorage.removeItem(STORE_KEY); } catch (err) {}
           var d = defaults();
           Object.assign(S, d, { screen: 'onboarding', obStep: 0, obGoal: d.dailyGoalXp, cur: null, exIndex: 0, correct: 0, gainedXp: 0, bank: [], answer: [], selected: null, checked: false });
           persist(); render();
-        }
+        } });
         break;
       }
     }
@@ -1803,6 +1835,8 @@
 
   // Enter no campo de nome avança o onboarding.
   root.addEventListener('keydown', function (e) {
+    if (S.sheet && e.key === 'Escape') { S.sheet = null; render(); return; }
+    if (e.key === 'Enter' && e.target && e.target.id === 'sheet-in') { root.querySelector('[data-act="sheetOk"]').click(); return; }
     if (e.key === 'Enter' && e.target && e.target.id === 'ob-name') {
       e.preventDefault();
       var nm = e.target.value ? e.target.value.trim().slice(0, 24) : '';

@@ -7,7 +7,7 @@ test('a meta do dia não zera às 21h', async ({ page }) => {
   await open(page, student({ xpToday: 45, xpTodayDate: '2026-12-22' }));
   await page.clock.runFor(20 * 60_000); // 21h10
   await act(page, 'goProfile').click(); await act(page, 'goHome').click();
-  await expect(page.getByText('45 / 50 XP')).toBeVisible();
+  await expect(page.getByText('45 de 50 XP hoje')).toBeVisible();
   await evidence(page, 'meta-as-21h10');
 });
 
@@ -62,7 +62,7 @@ test('pular a fala não conta como acerto nem como erro', async ({ page }) => {
   await solve(page, l.exercises, { until: 5 });
   await expect(act(page, 'micStart')).toBeVisible();
   await evidence(page, 'fala-com-botao-de-ouvir');
-  await expect(page.locator('.speak-phrase .play')).toHaveCSS('background-color', 'rgb(157, 85, 255)');
+  await expect(page.locator('.speak-phrase .play')).toHaveCSS('background-color', 'rgb(131, 55, 236)');
   await act(page, 'speakSkip').click();
   await expect(page.getByText('Você acertou 5 de 5')).toBeVisible();
   expect((await saved(page)).srs['ini-m1-l1#5']).toBeUndefined();
