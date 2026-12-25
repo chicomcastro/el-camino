@@ -49,3 +49,15 @@ test('cópia adulterada não entra: só campos conhecidos, no formato certo', ()
   assert.deepEqual(s.sitDone, { ok: '2026-12-25' }); assert.deepEqual(s.group, {}); assert.equal('extra' in s, false);
   assert.equal(C.cleanBackup({ foo: 1 }, lim), null);
 });
+
+test('fala: contração, número e moeda contam como a frase escrita', () => {
+  assert.equal(C.norm("I'm twenty, it doesn't matter", 'en'), C.norm('I am 20 it does not matter', 'en'));
+  assert.equal(C.norm('$10', 'en'), C.norm('ten dollars', 'en'));
+  assert.equal(C.norm('Tengo veinte años', 'es'), C.norm('tengo 20 anos', 'es'));
+  assert.deepEqual(C.evaluate(['I am from Brasil'], "I'm from Brazil", 'en').hits, [true, true, false]);
+  assert.equal(C.evaluate(['hello'], 'Where is the hotel?', 'en').ok, false);
+});
+test('ao trocar de curso, vai o que é do aluno e fica o que é do curso', () => {
+  const s = C.withShared({ progress: 5, srs: { a: 1 }, streak: 1 }, { progress: 22, srs: {}, streak: 9, name: 'Ana', place: 'PE' });
+  assert.deepEqual(s, { progress: 5, srs: { a: 1 }, streak: 9, name: 'Ana' });
+});

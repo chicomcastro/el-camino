@@ -6,8 +6,8 @@
   "scripts": {
     "start": "python3 -m http.server 8000",
     "sw": "node scripts/sw.mjs",
-    "check": "node scripts/sw.mjs --check && node --check sw.js && for f in assets/*.js; do node --check $f || exit 1; done",
-    "validate": "node scripts/validate.mjs",
+    "check": "node scripts/sw.mjs --check && node --check sw.js && for f in assets/*.js assets/en/*.js; do node --check $f || exit 1; done",
+    "validate": "node scripts/validate.mjs es && node scripts/validate.mjs en",
     "test:unit": "node --test tests/unit/*.test.js",
     "test:e2e": "playwright test",
     "test": "npm run check && npm run validate && npm run test:unit && npm run test:e2e"

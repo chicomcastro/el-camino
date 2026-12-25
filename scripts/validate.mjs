@@ -12,11 +12,13 @@ const fail = (msg) => errors.push(msg);
 
 // Carrega data.js num "window" falso.
 globalThis.window = {};
-const dataSrc = readFileSync(join(ROOT, 'assets', 'data.js'), 'utf8');
+const COURSE = process.argv[2] || 'es';
+const FILES = ['data', 'situations', 'testimony', 'places', 'why', 'en/data', 'en/situations', 'en/testimony', 'en/places', 'en/why', 'courses'];
 // eslint-disable-next-line no-eval
-(0, eval)(dataSrc);
+FILES.forEach((f) => (0, eval)(readFileSync(join(ROOT, 'assets', f + '.js'), 'utf8')));
 
-const DATA = globalThis.window.CAMINO_DATA;
+const C = globalThis.window.CAMINO_COURSES[COURSE];
+const DATA = C.data;
 const ICONS = globalThis.window.CAMINO_ICONS;
 
 function checkExercise(ex, where) {
@@ -140,10 +142,8 @@ if (!DATA || !ICONS) {
   }
 
   // Explicações de erro (assets/why.js)
-  (0, eval)(readFileSync(join(ROOT, 'assets', 'why.js'), 'utf8'));
   const exIds = new Set();
-  (0, eval)(readFileSync(join(ROOT, 'assets', 'situations.js'), 'utf8'));
-  const SITS = globalThis.window.CAMINO_SITUATIONS;
+  const SITS = C.situations;
   const trail = DATA.levels.flatMap((lv) => lv.modules.flatMap((mo) => mo.lessons));
   SITS.extra.forEach((l) => { if (lessonIds.has(l.id)) fail(`situação com id repetido: ${l.id}`); l.exercises.forEach((ex, i) => checkExercise(ex, `${l.id}#${i} (${ex.type})`)); });
   const all = trail.concat(SITS.extra);
@@ -153,7 +153,7 @@ if (!DATA || !ICONS) {
   if (new Set(listed).size !== listed.length) fail('situação listada em dois grupos');
   SITS.groups.forEach((g) => { if (!ICONS[g.icon]) fail(`situações: ícone inexistente "${g.icon}"`); });
   all.forEach((l) => l.exercises.forEach((_, i) => exIds.add(`${l.id}#${i}`)));
-  for (const [id, text] of Object.entries(globalThis.window.CAMINO_WHY)) {
+  for (const [id, text] of Object.entries(C.why)) {
     if (!exIds.has(id)) fail(`why.js: exercício inexistente "${id}"`);
     if (text.length > 120) fail(`why.js: "${id}" passa de 120 caracteres`);
   }
@@ -171,15 +171,13 @@ if (!DATA || !ICONS) {
   console.log(`Certa é a mais longa: ${Math.round(share(turns) * 100)}% nos diálogos, ${Math.round(share(mcqs) * 100)}% na múltipla escolha`);
 
   // Destinos
-  (0, eval)(readFileSync(join(ROOT, 'assets', 'places.js'), 'utf8'));
-  for (const p of globalThis.window.CAMINO_PLACES.list) {
-    if (!/^es-/.test(p.langs[0]) || p.coin.length !== 2 || p.cafe.length !== 2 || p.taxi.length !== 2) fail(`destino ${p.id}: dados incompletos`);
+  for (const p of C.places.list) {
+    if (!p.langs[0].startsWith(C.lang + '-') || p.coin.length !== 2 || p.cafe.length !== 2 || p.taxi.length !== 2) fail(`destino ${p.id}: dados incompletos`);
     if (p.words.length < 4 || p.words.some((w) => !w.es || !w.pt)) fail(`destino ${p.id}: palavras incompletas`);
   }
 
   // Meu testemunho
-  (0, eval)(readFileSync(join(ROOT, 'assets', 'testimony.js'), 'utf8'));
-  for (const p of globalThis.window.CAMINO_TESTIMONY) {
+  for (const p of C.testimony) {
     if (new Set(p.options.map((o) => o.id)).size !== p.options.length) fail(`testemunho ${p.id}: id repetido`);
     p.options.forEach((o) => { if (!o.pt || !o.es || (Array.isArray(o.es) && o.es.length !== 2)) fail(`testemunho ${p.id}/${o.id}: tradução incompleta`); });
   }
@@ -216,7 +214,7 @@ if (!DATA || !ICONS) {
     });
   }
 
-  console.log(`Currículo: ${DATA.levels.length} níveis · ${modules} módulos · ${lessons} lições · ${exercises} exercícios · ${DATA.achievements.length} conquistas`);
+  console.log(`Currículo de ${C.name}: ${DATA.levels.length} níveis · ${modules} módulos · ${lessons} lições · ${exercises} exercícios · ${DATA.achievements.length} conquistas`);
 }
 
 if (errors.length) {

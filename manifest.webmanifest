@@ -1,7 +1,7 @@
 {
-  "name": "Camino · Espanhol para missionários",
+  "name": "Camino · Idiomas para missionários",
   "short_name": "Camino",
-  "description": "Trilha de espanhol estilo Duolingo para missionários iniciantes: viagem, conversa e evangelização.",
+  "description": "Espanhol e inglês para missionários iniciantes: viagem, conversa e evangelização.",
   "lang": "pt-BR",
   "start_url": "./index.html",
   "display": "standalone",

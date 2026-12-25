@@ -3,7 +3,7 @@
 ## Feito
 
 Cada etapa é um PR, e cada PR parte do anterior.
-**Faça o merge na ordem, com "Create a merge commit"**: com squash, o PR seguinte entra em conflito.
+Todos já estão na `main`.
 
 | # | Etapa | PR |
 |---|---|---|
@@ -19,12 +19,14 @@ Cada etapa é um PR, e cada PR parte do anterior.
 | 10 | Espanhol do destino | [#50](https://github.com/chicomcastro/el-camino/pull/50) |
 | 11 | Backup e turmas | [#51](https://github.com/chicomcastro/el-camino/pull/51) |
 | 12 | Revisão final: celular pequeno e migração | [#52](https://github.com/chicomcastro/el-camino/pull/52) |
+| 13 | Curso de inglês completo | [#53](https://github.com/chicomcastro/el-camino/pull/53) |
 
-## Falta antes de divulgar
+## Falta validar
 
 Dependem de gente ou de aparelho real.
 
 - [ ] **Revisão nativa** do espanhol novo: alternativas dos diálogos, situações, testemunho e palavras dos países.
+- [ ] **Revisão nativa do inglês**, já publicado: comece pelos diálogos de "Acolher quem sofre" e pelas situações.
 - [ ] **Voz e microfone em celular real:** Android com Chrome e iPhone com Safari. Ajustar o limite de 60% da fala, se preciso.
 - [ ] **Instalar e usar em modo avião**, no Android e no iPhone.
 - [ ] **Enviar a turma pelo WhatsApp** de um celular para outro.
@@ -49,5 +51,5 @@ Anote onde ela para, volta ou pergunta. Dois tropeços no mesmo ponto já valem 
 - [ ] Busca no Bolso, se a lista crescer.
 - [ ] Mais situações: ônibus e metrô, comprar chip, culto e visita a uma casa.
 - [ ] Lembrete diário. No iPhone, só funciona com o app instalado.
-- [ ] Inglês e outros destinos.
+- [ ] Mais destinos em inglês (África, Ásia, Canadá) e um terceiro idioma.
 - [ ] Turma ao vivo, com contas, só se o envio por mensagem não bastar.

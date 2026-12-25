@@ -2,8 +2,8 @@ import { test, expect, open, act, screen, saved, solve, evidence, student } from
 
 const hoje = new Date('2026-12-25T10:00:00-03:00');
 const situacoes = (page) => page.evaluate(() => {
-  const S = window.CAMINO_SITUATIONS;
-  const all = window.CAMINO_DATA.levels.flatMap((l) => l.modules.flatMap((m) => m.lessons)).concat(S.extra);
+  const S = window.CAMINO_COURSE.situations;
+  const all = window.CAMINO_COURSE.data.levels.flatMap((l) => l.modules.flatMap((m) => m.lessons)).concat(S.extra);
   return S.groups.flatMap((g) => g.items).map((id) => all.find((l) => l.id === id));
 });
 
@@ -39,7 +39,7 @@ test('todas as situações podem ser concluídas', async ({ page }) => {
 test('com a data da viagem, o início sugere o que treinar', async ({ page }) => {
   await page.clock.install({ time: hoje });
   await open(page, null);
-  await act(page, 'obNext').click();
+  await page.locator('[data-act="obCourse"][data-id="es"]').click();
   await page.fill('#ob-name', 'Ana'); await act(page, 'obName').click();
   await evidence(page, 'onboarding-viagem');
   await page.fill('#ob-trip', '2027-01-06'); await act(page, 'obTrip').click();

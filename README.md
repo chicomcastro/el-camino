@@ -1,13 +1,10 @@
-# Camino · Espanhol para missionários 🕊️
+# Camino · Espanhol e inglês para missionários 🕊️
 
-App web **mobile-first** de aprendizado de espanhol no estilo Duolingo, focado em
-**viagem, conversa com estranhos e vocabulário cristão para evangelização**.
+App web **mobile-first**, no estilo Duolingo, focado em **viagem, conversa com estranhos e
+vocabulário cristão para evangelização**.
 
-Público-alvo: jovens missionários (≈20 anos), iniciantes, viajando pela primeira
-vez para o exterior. Interface em **português**, aprendendo **espanhol**.
-
-> Implementado a partir do protótipo interativo "Camino", seguindo o design system
-> Brendi (Montserrat, vermelho da marca, tokens de cor).
+Público-alvo: jovens missionários brasileiros (≈20 anos), iniciantes, viajando pela primeira vez para o
+exterior. A interface é em **português**, e o aluno escolhe **espanhol** ou **inglês** e troca quando quiser.
 
 ## Funcionalidades
 
@@ -58,6 +55,8 @@ assets/situations.js    situações e treinos extras
 assets/testimony.js     frases do testemunho
 assets/places.js        países de destino
 assets/why.js           explicação dos erros
+assets/en/              os mesmos arquivos, para o curso de inglês
+assets/courses.js       cursos: conteúdo, voz e chave do progresso
 assets/core.js          regras sem tela: datas, vidas, cópia e turma
 assets/app.js           telas, navegação e voz
 assets/styles.css       visual
@@ -68,7 +67,7 @@ tests/                  regras (unit) e app no navegador (e2e)
 
 **Mexeu em qualquer arquivo do app? Rode `npm run sw` antes do commit.**
 
-Para adicionar conteúdo, edite `assets/data.js`: a estrutura é
+Para adicionar conteúdo, edite `assets/data.js` (espanhol) ou `assets/en/data.js` (inglês): a estrutura é
 `levels → modules → lessons → exercises`. Cada lição traz uma lista de
 exercícios (`mcq`, `cloze`, `bank`, `listen`, `match`, `speak`, `grammar`, `pic`,
 `emoji`, `dialog`), pode ter um

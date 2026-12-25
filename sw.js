@@ -4,14 +4,20 @@
    dali. A lista e a versão são geradas por `npm run sw`: não edite à mão.
    ============================================================ */
 /* gerado:início */
-const VERSION = 'dcc14b6e16cc';
+const VERSION = '504e6a5c9cdd';
 const FILES = [
   './index.html',
   './manifest.webmanifest',
   './icon.svg',
   './assets/app.js',
   './assets/core.js',
+  './assets/courses.js',
   './assets/data.js',
+  './assets/en/data.js',
+  './assets/en/places.js',
+  './assets/en/situations.js',
+  './assets/en/testimony.js',
+  './assets/en/why.js',
   './assets/fonts/montserrat.woff2',
   './assets/icons/icon-180.png',
   './assets/icons/icon-192.png',

@@ -16,7 +16,7 @@ export const test = base.extend({
 
 export const student = (extra = {}) => ({
   name: 'Ana', onboarded: true, dailyGoalXp: 50, soundOn: false, progress: 0, totalXp: 0, gems: 0,
-  xpToday: 0, hearts: 5, streak: 0, srs: {}, ...extra,
+  newsDay: 'done', xpToday: 0, hearts: 5, streak: 0, srs: {}, ...extra,
 });
 
 // Abre o app já com um progresso salvo (null = primeira visita).
@@ -25,13 +25,14 @@ export async function open(page, state = student(), path = '/index.html') {
     await page.addInitScript(([k, v]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, v); }, [KEY, JSON.stringify(state)]);
   }
   await page.goto(path);
+
   await expect(page.locator('.screen')).toBeVisible();
 }
 export const saved = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
 export const act = (page, name) => page.locator(`[data-act="${name}"]`).first();
 export const screen = (page) => page.locator('.screen').getAttribute('data-screen');
 export const startLesson = (page, gi) => page.locator(`.node[data-gi="${gi}"]`).click();
-export const lessons = (page) => page.evaluate(() => window.CAMINO_DATA.levels.flatMap((l) => l.modules.flatMap((m) => m.lessons)));
+export const lessons = (page) => page.evaluate(() => window.CAMINO_COURSE.data.levels.flatMap((l) => l.modules.flatMap((m) => m.lessons)));
 
 // Responde a lição aberta por cliques reais no DOM, com o gabarito do currículo.
 // opts.wrongAt = índice do exercício para errar de propósito.
@@ -77,3 +78,12 @@ export async function evidence(page, name) {
   await page.waitForTimeout(450);
   await page.screenshot({ path: `${dir}/${name}.jpg`, type: 'jpeg', quality: 72 });
 }
+
+// Curso de inglês já escolhido, com este progresso.
+export const EN = 'camino.en.v1';
+export async function openEn(page, state = student()) {
+  await page.addInitScript(([k, v]) => { if (!localStorage.getItem(k)) { localStorage.setItem(k, v); localStorage.setItem('camino.course', 'en'); } }, [EN, JSON.stringify(state)]);
+  await page.goto('/index.html');
+  await expect(page.locator('.screen')).toBeVisible();
+}
+export const savedEn = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), EN);
