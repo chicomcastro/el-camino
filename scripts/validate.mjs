@@ -171,6 +171,8 @@ if (!DATA || !ICONS) {
   console.log(`Certa é a mais longa: ${Math.round(share(turns) * 100)}% nos diálogos, ${Math.round(share(mcqs) * 100)}% na múltipla escolha`);
 
   // Destinos
+  if (new Set(C.places.list.map((p) => p.id)).size !== C.places.list.length) fail('destino com id repetido');
+  if (C.places.list.some((p, i, l) => i && l[i - 1].group && !p.group)) fail('destinos com grupo ficam no fim da lista');
   for (const p of C.places.list) {
     if (!p.langs[0].startsWith(C.lang + '-') || p.coin.length !== 2 || p.cafe.length !== 2 || p.taxi.length !== 2) fail(`destino ${p.id}: dados incompletos`);
     if (p.words.length < 4 || p.words.some((w) => !w.es || !w.pt)) fail(`destino ${p.id}: palavras incompletas`);

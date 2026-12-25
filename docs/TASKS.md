@@ -20,6 +20,7 @@ Todos já estão na `main`.
 | 11 | Backup e turmas | [#51](https://github.com/chicomcastro/el-camino/pull/51) |
 | 12 | Revisão final: celular pequeno e migração | [#52](https://github.com/chicomcastro/el-camino/pull/52) |
 | 13 | Curso de inglês completo | [#53](https://github.com/chicomcastro/el-camino/pull/53) |
+| 14 | Mais destinos em inglês | [#54](https://github.com/chicomcastro/el-camino/pull/54) |
 
 ## Falta validar
 
@@ -51,5 +52,5 @@ Anote onde ela para, volta ou pergunta. Dois tropeços no mesmo ponto já valem 
 - [ ] Busca no Bolso, se a lista crescer.
 - [ ] Mais situações: ônibus e metrô, comprar chip, culto e visita a uma casa.
 - [ ] Lembrete diário. No iPhone, só funciona com o app instalado.
-- [ ] Mais destinos em inglês (África, Ásia, Canadá) e um terceiro idioma.
+- [ ] Um terceiro idioma.
 - [ ] Turma ao vivo, com contas, só se o envio por mensagem não bastar.

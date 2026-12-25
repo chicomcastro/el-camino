@@ -11,7 +11,7 @@ test('quem chega pode escolher inglês e concluir a primeira lição', async ({ 
   await page.locator('[data-act="obCourse"][data-id="en"]').click();
   await expect(page.locator('#ob-name')).toBeVisible();
   await page.fill('#ob-name', 'Ana'); await act(page, 'obName').click();
-  await expect(page.locator('#ob-place option')).toHaveText(['Ainda não sei', /Estados Unidos/, /Irlanda/, /Reino Unido/]);
+  await expect(page.locator('#ob-place option')).toHaveText(['Ainda não sei', /África do Sul/, /Austrália/, /Canadá/, /Estados Unidos/, /Irlanda/, /Nova Zelândia/, /Reino Unido/, /Europa/, /África$/, /Américas/, /Ásia ou Oceania/]);
   await page.selectOption('#ob-place', 'GB'); await act(page, 'obTrip').click();
   await act(page, 'obFinish').click();
   await expect(page.getByText('Hi, Ana!')).toBeVisible();
@@ -201,4 +201,30 @@ test('sem barreiras na escolha e na troca de idioma', async ({ page }) => {
   await open(page, null); await semBarreiras(page, 'escolha');
   await page.evaluate((s) => { localStorage.setItem('camino.v1', s); }, JSON.stringify(student()));
   await page.reload(); await page.locator('.where').click(); await semBarreiras(page, 'troca');
+});
+
+test('quem vai para outro país escolhe o continente e recebe o inglês certo', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__falas = [];
+    window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
+    Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => ['pt-BR', 'en-US', 'en-GB'].map((lang) => ({ lang, name: lang })), cancel() {}, speak(u) { window.__falas.push(u.lang); } } });
+  });
+  await openEn(page, student({ place: null }));
+  const casos = [['EUR', 'Na Europa', 'en-GB', 'four euros'], ['AFR', 'Na África', 'en-GB', 'three dollars'], ['AME', 'Nas Américas', 'en-US', 'three dollars'], ['ASI', 'Na Ásia e na Oceania', 'en-US', 'three dollars'], ['ZA', 'Na África do Sul', 'en-GB', 'forty rand'], ['CA', 'No Canadá', 'en-US', 'four dollars']];
+  for (const [id, titulo, voz, cafe] of casos) {
+    await act(page, 'goProfile').click(); await act(page, 'editPlace').click();
+    await expect(page.locator('#sheet-in optgroup')).toHaveCount(2);
+    await page.selectOption('#sheet-in', id); await act(page, 'sheetOk').click();
+    await act(page, 'goGuide').click();
+    await expect(page.locator('.pocket-group').first()).toContainText(titulo);
+    await page.locator('.pocket-item').first().click();
+    expect(await page.evaluate(() => window.__falas.at(-1)), id).toBe(voz);
+    const falas = await page.evaluate(() => JSON.stringify(window.CAMINO_COURSE.data.levels));
+    expect(falas, id).toContain(`That's ${cafe}`);
+  }
+  await page.setViewportSize({ width: 320, height: 640 });
+  await act(page, 'goProfile').click(); await act(page, 'editPlace').click();
+  await page.selectOption('#sheet-in', 'ASI');
+  await semBarreiras(page);
+  await evidence(page, 'destinos');
 });

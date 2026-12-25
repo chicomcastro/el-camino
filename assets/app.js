@@ -218,9 +218,15 @@
   }
   localizeDialogs();
   function placeOptions(sel) {
+    var group = '';
     return '<option value="">Ainda não sei</option>' + PLACES.list.map(function (p) {
-      return '<option value="' + p.id + '"' + (p.id === sel ? ' selected' : '') + '>' + p.flag + ' ' + esc(p.name) + '</option>';
-    }).join('');
+      var open = '';
+      if ((p.group || '') !== group) {
+        open = (group ? '</optgroup>' : '') + '<optgroup label="' + esc(p.group) + '">';
+        group = p.group;
+      }
+      return open + '<option value="' + p.id + '"' + (p.id === sel ? ' selected' : '') + '>' + p.flag + ' ' + esc(p.name) + '</option>';
+    }).join('') + (group ? '</optgroup>' : '');
   }
 
   // Opções de meta diária (XP/dia ≈ minutos).
