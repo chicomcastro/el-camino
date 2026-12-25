@@ -13,6 +13,7 @@ export default defineConfig({
     baseURL: 'http://localhost:8137',
     viewport: { width: 390, height: 844 },
     hasTouch: true,
+    serviceWorkers: 'block', // só o teste offline usa
     locale: 'pt-BR',
     timezoneId: 'America/Sao_Paulo',
     launchOptions: { executablePath, args: executablePath ? ['--no-sandbox'] : [] },

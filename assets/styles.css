@@ -6,6 +6,9 @@
    de "celular de brinquedo") centralizada num fundo neutro.
    ============================================================ */
 
+/* Fonte no próprio app: funciona sem internet (licença em assets/fonts/OFL.txt). */
+@font-face { font-family: 'Montserrat'; src: url('fonts/montserrat.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+
 :root {
   /* Tokens de cor da marca / temas */
   --c-bg:        #EEF1F6;
@@ -664,3 +667,5 @@ a { touch-action: manipulation; }
 .sit .d-ic { display: flex; flex: 0 0 42px; height: 42px; align-items: center; justify-content: center; border-radius: 12px; }
 .sit-t { flex: 1; font-size: 15px; font-weight: 700; color: var(--c-ink); }
 .sit-ok { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: #0C7C22; }
+
+.offline-note { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 6px 22px 10px; font-size: 13px; font-weight: 600; color: var(--c-ink-2); text-align: center; }

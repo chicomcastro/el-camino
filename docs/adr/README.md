@@ -12,3 +12,4 @@ Uma decisão que muda não é apagada: ganha uma ADR nova que a substitui.
 | [0005](0005-uma-acao-principal-por-tela.md) | Uma ação principal por tela, usável por todos |
 | [0006](0006-conteudo-que-ensina-no-erro.md) | O conteúdo ensina no erro e não entrega a resposta |
 | [0007](0007-situacoes-fora-da-trilha.md) | Situações ficam abertas, fora da trilha |
+| [0008](0008-offline-com-tudo-no-aparelho.md) | Sem internet, com o app inteiro no aparelho |

@@ -773,7 +773,7 @@
         '<div style="flex:1;"><div class="es">' + esc(ex.es) + '</div>' +
         (ex.pt ? '<div class="hint">' + esc(ex.pt) + '</div>' : '') + '</div></div>';
       if (S.speakMode === 'fallback') {
-        html += '<div class="mic-label">Seu navegador não reconhece voz aqui. Ouça e repita em voz alta.</div>';
+        html += '<div class="mic-label">' + (S.speakOffline ? 'Sem internet, não consigo corrigir a sua fala.' : 'Seu navegador não reconhece voz aqui.') + ' Ouça e repita em voz alta.</div>';
         if (!S.checked) html += '<button class="btn-3d" data-act="speakSelfOk" style="margin-top:6px;background:#8337EC;box-shadow:0 4px 0 #6A1FC7;">JÁ REPETI EM VOZ ALTA</button>';
       } else if (!S.checked) {
         html += '<button class="mic' + (st === 'listening' ? ' on' : '') + '" aria-label="Falar" data-act="micStart">' + svg(micPath, 36, '#fff') + '</button>';
@@ -1049,6 +1049,9 @@
       '<div class="toggle' + (S.soundOn ? ' on' : '') + '"><i></i></div></button>' +
       '</div>';
 
+    html += '<div class="offline-note" role="status">' + (S.offlineReady
+      ? svg(IC.checkC, 18, '#0C7C22') + '<span>Pronto para usar sem internet</span>'
+      : '<span>Para usar sem internet, abra o app uma vez conectado.</span>') + '</div>';
     html += '<button class="reset-btn" data-act="reset">Reiniciar progresso</button>';
     html += '<div style="height:14px;"></div>';
 
@@ -1287,7 +1290,8 @@
   var _recog = null;
   function micStart() {
     if (S.checked) return;
-    if (!speechRecognitionAvailable()) { set({ speakMode: 'fallback' }); return; }
+    S.speakOffline = navigator.onLine === false;
+    if (!speechRecognitionAvailable() || S.speakOffline) { set({ speakMode: 'fallback' }); return; }
     var ex = curEx();
     try {
       var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1306,6 +1310,7 @@
         commitSpeak(ev.ok);
       };
       _recog.onerror = function (ev) {
+        if (ev && ev.error === 'network') { S.speakMode = 'fallback'; S.speakOffline = true; }
         if (ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')) S.speakMode = 'fallback';
         S.speakStatus = 'idle'; render();
       };
@@ -1434,6 +1439,7 @@
   }
   function initEx(i) {
     var ex = S.activeExercises[i];
+    if (S.speakOffline && navigator.onLine !== false) { S.speakMode = null; S.speakOffline = false; }
     saveSession(i);
     Object.assign(S, { exIndex: i, selected: null, checked: false, lastOk: false, bank: buildBank(ex), answer: [], speakStatus: 'idle', speakHeard: '', speakHits: null, speakAcc: 0, speakAwarded: false, matchSelLeft: null, matchDone: [], matchOrderR: ex.type === 'match' ? shuffledIdx(ex.pairs.length) : null, optOrder: initOptOrder(ex), dialogTurn: 0, dialogAllOk: true, dialogPath: [] });
     render();
@@ -1968,6 +1974,14 @@
       window.speechSynthesis.onvoiceschanged = function () {};
     }
   } catch (e) {}
+
+  // Guarda o app no aparelho para funcionar sem internet.
+  if ('serviceWorker' in navigator && /^http/.test(location.protocol)) {
+    navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function () {
+      S.offlineReady = true;
+      if (S.screen === 'profile') render();
+    }).catch(function () {});
+  }
 
   // hook de teste (inofensivo em produção)
   try { window.CAMINO_TEST = { speakMatch: speakMatch, normPhrase: normPhrase, speakEvaluate: speakEvaluate }; } catch (e) {}
