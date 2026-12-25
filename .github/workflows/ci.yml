@@ -18,6 +18,8 @@ jobs:
         run: npm run check
       - name: Validar currículo
         run: npm run validate
+      - name: Testar as regras
+        run: npm run test:unit
 
   e2e:
     name: Testes no navegador

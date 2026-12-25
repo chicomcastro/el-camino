@@ -273,7 +273,7 @@ a { touch-action: manipulation; }
 
 /* áudio */
 .audio { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; }
-.audio .play {
+.audio .play, .play.sm {
   width: 64px; height: 64px; flex-shrink: 0; border: none; border-radius: 18px;
   background: var(--c-purple); cursor: pointer; display: flex; align-items: center; justify-content: center;
   animation: camPulse 2s ease-in-out infinite;
@@ -435,7 +435,7 @@ a { touch-action: manipulation; }
 .speak { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .speak-phrase { display: flex; align-items: center; gap: 14px; width: 100%; background: #F5F0FF;
   border: 1.5px solid #E0D2FA; border-radius: 16px; padding: 14px 16px; }
-.speak-phrase .play.sm { width: 50px; height: 50px; border-radius: 14px; }
+.play.sm { width: 50px; height: 50px; border-radius: 14px; }
 .speak-phrase .es { font-size: 20px; font-weight: 700; color: #5C19B1; }
 .speak-phrase .hint { font-size: 13px; font-weight: 600; color: var(--c-muted); margin-top: 2px; }
 .mic { width: 88px; height: 88px; border: none; border-radius: 50%; background: var(--c-purple);

@@ -8,6 +8,7 @@
 
   var DATA = window.CAMINO_DATA;
   var IC = window.CAMINO_ICONS;
+  var CORE = window.CAMINO_CORE;
   var STORE_KEY = 'camino.v1';
 
   var HEARTS_MAX = 5;
@@ -79,6 +80,7 @@
       hearts: HEARTS_MAX,
       heartsTs: Date.now(), // momento da última perda (base p/ regenerar)
       streak: 0,
+      bestStreak: 0,        // maior ofensiva já feita (conquistas não se perdem)
       lastActive: null,     // 'YYYY-MM-DD'
       srs: {},              // revisão espaçada: { exId: { box, due } }
     };
@@ -92,6 +94,7 @@
     if (saved.onboarded === undefined && (saved.name !== undefined || saved.progress)) {
       s.onboarded = true;
     }
+    s.bestStreak = Math.max(s.bestStreak || 0, s.streak || 0);
     return s;
   }
   function persist() {
@@ -100,7 +103,7 @@
       progress: S.progress, totalXp: S.totalXp, gems: S.gems,
       xpToday: S.xpToday, xpTodayDate: S.xpTodayDate, dailyDoneDate: S.dailyDoneDate,
       goalMetDate: S.goalMetDate,
-      hearts: S.hearts, heartsTs: S.heartsTs, streak: S.streak, lastActive: S.lastActive,
+      hearts: S.hearts, heartsTs: S.heartsTs, streak: S.streak, bestStreak: S.bestStreak, lastActive: S.lastActive,
       srs: S.srs,
     };
     try { localStorage.setItem(STORE_KEY, JSON.stringify(p)); } catch (e) {}
@@ -108,14 +111,12 @@
 
   // Regenera vidas com base no tempo decorrido.
   function regenHearts() {
-    if (S.hearts >= HEARTS_MAX) { S.heartsTs = Date.now(); return; }
-    var elapsed = Date.now() - (S.heartsTs || Date.now());
-    var gained = Math.floor(elapsed / HEARTS_REGEN_MS);
-    if (gained > 0) {
-      S.hearts = Math.min(HEARTS_MAX, S.hearts + gained);
-      S.heartsTs = S.hearts >= HEARTS_MAX ? Date.now() : (S.heartsTs + gained * HEARTS_REGEN_MS);
-    }
+    var r = CORE.regen(S.hearts, S.heartsTs, Date.now(), HEARTS_MAX, HEARTS_REGEN_MS);
+    var changed = r.hearts !== S.hearts;
+    S.hearts = r.hearts; S.heartsTs = r.ts;
+    return changed;
   }
+  function currentStreak() { return CORE.streakNow(S.streak, S.goalMetDate, todayStr()); }
 
   // ===========================================================
   //  Estado em memória (persistente + runtime da lição)
@@ -141,6 +142,8 @@
   S.speakHits = null;     // acertos por palavra (feedback de pronúncia)
   S.speakAcc = 0;         // precisão da fala (0..1)
   S.speakAwarded = false; // já contou o acerto deste exercício de fala?
+  S.skipped = 0;          // exercícios de fala pulados (não contam na precisão)
+  S.pending = null;       // sessão barrada por falta de vidas: { kind, gi }
   S.speakMode = null;     // 'fallback' quando não há reconhecimento de voz
   S.matchSelLeft = null;  // pareamento: coluna esquerda selecionada
   S.matchDone = [];       // pareamento: índices já casados
@@ -220,7 +223,7 @@
   // Uma conquista foi conquistada?
   function achEarned(a) {
     if (a.kind === 'lessons') return S.progress >= a.n;
-    if (a.kind === 'streak') return S.streak >= a.n;
+    if (a.kind === 'streak') return S.bestStreak >= a.n;
     if (a.kind === 'xp') return S.totalXp >= a.n;
     if (a.kind === 'level') {
       var i = DATA.levels.findIndex(function (lv) { return lv.id === a.n; });
@@ -289,7 +292,7 @@
   function topbar() {
     return '<div class="topbar">' +
       '<div class="flag" style="margin-right:auto;"></div>' +
-      '<div class="pill streak">' + svg(IC.flame, 15, '#E8730C') + '<span>' + S.streak + '</span></div>' +
+      '<div class="pill streak">' + svg(IC.flame, 15, '#E8730C') + '<span>' + currentStreak() + '</span></div>' +
       '<div class="pill gemspill">' + gemIcon(15, '#0F9FB5') + '<span>' + fmt(S.gems) + '</span></div>' +
       '<div class="pill xp">' + svg(IC.star, 15, '#E8A13C') + '<span>' + fmt(S.totalXp) + '</span></div>' +
       '<div class="pill medals">' + svg(IC.heart, 15, '#E73B4C') + '<span>' + S.hearts + '</span></div>' +
@@ -805,10 +808,9 @@
   }
 
   function viewComplete() {
-    var len = curLessonLen();
     // cartas de gramática são instrucionais; não contam na precisão
-    var gradable = (S.activeExercises || []).filter(function (e) { return e.type !== 'grammar'; }).length || 1;
-    var accuracy = Math.round((S.correct / gradable) * 100);
+    var gradable = (S.activeExercises || []).filter(function (e) { return e.type !== 'grammar'; }).length - S.skipped;
+    var accuracy = gradable > 0 ? Math.round((S.correct / gradable) * 100) : 100;
     var palette = ['#E73B4C', '#3C76E8', '#9D55FF', '#1AC136', '#E8A13C'];
 
     var html = '<div class="complete"><div class="confetti">';
@@ -824,7 +826,7 @@
 
     html += '<div class="center"><div class="pop">' + mascot(132, 'happy') + '</div>' +
       '<h1>' + (S.daily ? '¡Desafío completado!' : ((S.review || S.replay) ? '¡Repaso completado!' : '¡Lección completada!')) + '</h1>' +
-      '<div class="sub">Você acertou ' + S.correct + ' de ' + len + ' · siga firme na missão!</div>' +
+      '<div class="sub">Você acertou ' + S.correct + ' de ' + gradable + ' · siga firme na missão!</div>' +
       '<div class="stat-cards">' +
       '<div class="stat-card" style="border-color:#FFE8C9;"><div class="cap" style="background:#E8A13C;">XP GANHO</div>' +
       '<div class="val" style="color:#8E570B;">' + svg(IC.star, 18, '#E8A13C') + '+' + S.gainedXp + '</div></div>' +
@@ -840,6 +842,10 @@
     return html;
   }
 
+  function minutesToHeart() {
+    return Math.max(1, Math.ceil((S.heartsTs + HEARTS_REGEN_MS - Date.now()) / 60000));
+  }
+
   function viewLives() {
     var html = '<div class="lives"><div class="lesson-head">' +
       '<button class="iconbtn" data-act="close">' + svg('M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z', 24, '#9CA5B8') + '</button></div>';
@@ -849,13 +855,15 @@
       svg('M12.1,18.55L12,18.65L11.89,18.55C7.14,14.24 4,11.39 4,8.5C4,6.5 5.5,5 7.5,5C9.04,5 10.54,6 11.07,7.36H12.93C13.46,6 14.96,5 16.5,5C18.5,5 20,6.5 20,8.5C20,11.39 16.86,14.24 12.1,18.55M16.5,3C14.76,3 13.09,3.81 12,5.08C10.91,3.81 9.24,3 7.5,3C4.42,3 2,5.41 2,8.5C2,12.27 5.4,15.36 10.55,20.03L12,21.35L13.45,20.03C18.6,15.36 22,12.27 22,8.5C22,5.41 19.58,3 16.5,3M9.1,8L8,9.1L10.9,12L8,14.9L9.1,16L12,13.1L14.9,16L16,14.9L13.1,12L16,9.1L14.9,8L12,10.9L9.1,8Z', 22, '#E73B4C') +
       '</div></div>' +
       '<h1>¡Te quedaste sin vidas!</h1>' +
-      '<div class="sub">Você ficou sem corações. Recupere com gemas ou volte depois — as vidas também se recuperam com o tempo.</div>' +
+      '<div class="sub">' + (S.hearts > 0 ? 'Você já recuperou ' + S.hearts + (S.hearts === 1 ? ' vida.' : ' vidas.') + ' Pode continuar!'
+        : 'A próxima vida chega em cerca de ' + minutesToHeart() + ' min. Se preferir, recupere todas agora com gemas.') + '</div>' +
       '<div class="hearts-row">';
-    for (var i = 0; i < HEARTS_MAX; i++) html += svg(IC.heart, 26, '#E9EDF4');
+    for (var i = 0; i < HEARTS_MAX; i++) html += svg(IC.heart, 26, i < S.hearts ? '#E73B4C' : '#E9EDF4');
     html += '</div></div>';
 
     var canAfford = S.gems >= REVIVE_COST;
     html += '<div class="actions">' +
+      (S.hearts > 0 ? '<button class="btn-3d" data-act="livesGo" style="background:#1AC136;box-shadow:0 4px 0 #0B8C21;">CONTINUAR</button>' : '') +
       '<button class="btn-3d" ' + (canAfford ? 'data-act="revive"' : 'disabled') +
       ' style="background:' + (canAfford ? '#E73B4C' : '#E3E8F1') + ';color:' + (canAfford ? '#fff' : '#9CA5B8') +
       ';box-shadow:0 4px 0 ' + (canAfford ? '#C71C2D' : '#C2CADB') + ';display:flex;align-items:center;justify-content:center;gap:8px;">' +
@@ -1015,6 +1023,7 @@
 
   function render() {
     ensureDaily();
+    regenHearts();
     if (S.screen !== 'lesson') clearAutoAdvance();
 
     // salva o scroll atual antes de recriar o DOM
@@ -1289,15 +1298,30 @@
     if (ex.audioEs) speak(ex.audioEs);
     else if ((ex.type === 'speak' || ex.type === 'pic') && ex.es) speak(ex.es);
   }
+  // Sem vidas, a sessão pedida fica guardada: ela começa quando houver vidas.
+  function blockedByHearts(kind, gi) {
+    regenHearts();
+    if (S.hearts > 0) { S.pending = null; return false; }
+    set({ screen: 'lives', pending: { kind: kind, gi: gi } });
+    return true;
+  }
+  // Depois de recuperar vidas: abre a sessão guardada ou refaz o exercício em que parou.
+  function goAfterLives() {
+    var p = S.pending; S.pending = null;
+    if (p && p.kind === 'daily') startDaily();
+    else if (p && p.kind === 'review') startReview();
+    else if (p) startLesson(p.gi);
+    else { S.screen = 'lesson'; initEx(S.exIndex); }
+  }
   function startLesson(gi) {
     // refazer (replay) = lição já concluída (gi < progresso): revisão,
     // não regride o progresso e rende XP reduzido.
     var replay = gi < S.progress;
-    if (S.hearts <= 0) { S.screen = 'lives'; S.cur = gi; S.daily = false; S.review = false; S.replay = replay; render(); return; }
+    if (blockedByHearts('lesson', gi)) return;
     var lesson = TRAIL[gi].lesson;
     var exs = lesson.exercises;
     Object.assign(S, {
-      cur: gi, daily: false, review: false, replay: replay, activeExercises: exs, correct: 0, exIndex: 0,
+      cur: gi, daily: false, review: false, replay: replay, activeExercises: exs, correct: 0, skipped: 0, exIndex: 0,
       selected: null, checked: false, lastOk: false, bank: buildBank(exs[0]), answer: [], speakStatus: 'idle', speakHeard: '', speakHits: null, speakAcc: 0, speakAwarded: false, matchSelLeft: null, matchDone: [], matchOrderR: exs[0].type === 'match' ? shuffledIdx(exs[0].pairs.length) : null, optOrder: initOptOrder(exs[0]), dialogTurn: 0, dialogAllOk: true, dialogPath: [],
     });
     // se a lição tem "aprenda", mostra a introdução antes dos exercícios
@@ -1364,11 +1388,11 @@
     return picked;
   }
   function startDaily() {
-    if (S.hearts <= 0) { set({ screen: 'lives', daily: true }); return; }
+    if (blockedByHearts('daily')) return;
     var exs = buildDaily();
     if (!exs.length) { toast('Conclua uma lição para liberar o desafio'); return; }
     Object.assign(S, {
-      screen: 'lesson', cur: -1, daily: true, review: false, replay: false, activeExercises: exs, correct: 0, exIndex: 0,
+      screen: 'lesson', cur: -1, daily: true, review: false, replay: false, activeExercises: exs, correct: 0, skipped: 0, exIndex: 0,
       selected: null, checked: false, lastOk: false, bank: buildBank(exs[0]), answer: [], speakStatus: 'idle', speakHeard: '', speakHits: null, speakAcc: 0, speakAwarded: false, matchSelLeft: null, matchDone: [], matchOrderR: exs[0].type === 'match' ? shuffledIdx(exs[0].pairs.length) : null, optOrder: initOptOrder(exs[0]), dialogTurn: 0, dialogAllOk: true, dialogPath: [],
     });
     render();
@@ -1397,12 +1421,12 @@
     return ids;
   }
   function startReview() {
-    if (S.hearts <= 0) { set({ screen: 'lives', review: true }); return; }
+    if (blockedByHearts('review')) return;
     var ids = srsDue().slice(0, 10);
     var exs = ids.map(function (id) { return EX_BY_ID[id]; });
     if (!exs.length) { toast('Nada para revisar agora 🙌'); return; }
     Object.assign(S, {
-      screen: 'lesson', cur: -2, daily: false, review: true, replay: false, activeExercises: exs, correct: 0, exIndex: 0,
+      screen: 'lesson', cur: -2, daily: false, review: true, replay: false, activeExercises: exs, correct: 0, skipped: 0, exIndex: 0,
       selected: null, checked: false, lastOk: false, bank: buildBank(exs[0]), answer: [], speakStatus: 'idle', speakHeard: '', speakHits: null, speakAcc: 0, speakAwarded: false, matchSelLeft: null, matchDone: [], matchOrderR: exs[0].type === 'match' ? shuffledIdx(exs[0].pairs.length) : null, optOrder: initOptOrder(exs[0]), dialogTurn: 0, dialogAllOk: true, dialogPath: [],
     });
     render();
@@ -1421,7 +1445,6 @@
       S.checked = true; S.lastOk = ok;
       if (ok) SFX.correct();
       else { S.hearts = Math.max(0, S.hearts - 1); if (S.hearts === HEARTS_MAX - 1) S.heartsTs = Date.now(); SFX.wrong(); S.dialogAllOk = false; }
-      srsRecord(EX_ID_OF.get(ex), ok);
       persist(); render(); scheduleAutoAdvance();
       return;
     }
@@ -1465,6 +1488,8 @@
         return;
       }
       if (S.dialogAllOk) S.correct += 1; // diálogo todo certo = 1 acerto
+      srsRecord(EX_ID_OF.get(cx), S.dialogAllOk); // uma revisão por diálogo, não por turno
+      persist();
     }
     if (S.hearts <= 0) { set({ screen: 'lives' }); return; }
     var len = curLessonLen();
@@ -1491,13 +1516,14 @@
       initEx(S.exIndex + 1);
     }
   }
-  function todayStr() { return new Date().toISOString().slice(0, 10); }
-  function yesterdayStr() { return new Date(Date.now() - 86400000).toISOString().slice(0, 10); }
-  // A ofensiva avança quando a META DIÁRIA é atingida (1x por dia).
+  // A meta e a ofensiva seguem o dia do aparelho, não o UTC (que no Brasil vira às 21h).
+  function todayStr() { return CORE.dayStr(Date.now()); }
+    // A ofensiva avança quando a META DIÁRIA é atingida (1x por dia).
   function creditGoalIfMet() {
     ensureDaily();
-    if (S.xpToday >= S.dailyGoalXp && S.goalMetDate !== todayStr()) {
-      S.streak = (S.goalMetDate === yesterdayStr()) ? S.streak + 1 : 1;
+    if (S.xpToday >= S.dailyGoalXp && !(S.goalMetDate >= todayStr())) {
+      S.streak = currentStreak() + 1;
+      S.bestStreak = Math.max(S.bestStreak, S.streak);
       S.goalMetDate = todayStr();
       S.lastActive = todayStr();
       S.goalJustMet = true; // dispara a comemoração na home
@@ -1646,10 +1672,12 @@
       case 'finish': finishLesson(); break;
       case 'revive':
         if (S.gems < REVIVE_COST) { toast('Gemas insuficientes'); break; }
-        S.gems -= REVIVE_COST;
-        set({ screen: 'lesson', hearts: HEARTS_MAX, heartsTs: Date.now(), selected: null, checked: false, lastOk: false, bank: buildBank(curEx()), answer: [] });
+        S.gems -= REVIVE_COST; S.hearts = HEARTS_MAX; S.heartsTs = Date.now();
+        persist();
+        goAfterLives();
         toast('Vidas recuperadas! 💖');
         break;
+      case 'livesGo': goAfterLives(); break;
       case 'startDaily': startDaily(); break;
       case 'startReview': startReview(); break;
       case 'toggleSound': {
@@ -1667,7 +1695,7 @@
       case 'teachDone': beginExercises(); break;
       case 'speakText': speak(t.getAttribute('data-text')); break;
       case 'speakOpt': speak(t.getAttribute('data-text')); break;
-      case 'speakSkip': S.speakHeard = ''; S.speakStatus = 'done'; commitSpeak(true); break;
+      case 'speakSkip': S.skipped += 1; next(); break; // não é acerto nem erro
       case 'speakSelfOk': S.speakHeard = ''; S.speakStatus = 'done'; commitSpeak(true); break;
       case 'speakRetry': speakRetry(); break;
       case 'rename': {
@@ -1706,6 +1734,19 @@
   window.addEventListener('resize', setAppHeight);
   window.addEventListener('orientationchange', setAppHeight);
   setAppHeight();
+
+  // Com o app aberto, as vidas voltam sozinhas: atualiza a cada 15 s e ao voltar ao app.
+  function tickHearts() {
+    if (document.hidden) return;
+    var before = S.hearts;
+    if (S.screen === 'lives') { render(); persist(); return; }
+    if (S.hearts < HEARTS_MAX && regenHearts()) {
+      persist();
+      if (S.screen === 'home' && S.hearts !== before) render();
+    }
+  }
+  setInterval(tickHearts, 15000);
+  document.addEventListener('visibilitychange', tickHearts);
 
   // pré-carrega vozes
   try {
