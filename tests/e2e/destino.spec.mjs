@@ -60,3 +60,23 @@ test('dá para trocar o destino no perfil', async ({ page }) => {
   await expect(page.getByText('el colectivo')).toBeVisible();
   await expect(page.getByText('el camión')).toHaveCount(0);
 });
+
+test('quem vai para um país fora da lista escolhe América Latina', async ({ page }) => {
+  await vozes(page, ['pt-BR', 'es-ES', 'es-US']);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await open(page, student({ place: 'MX' }));
+  await act(page, 'goProfile').click();
+  await act(page, 'editPlace').click();
+  await expect(page.locator('#sheet-in optgroup[label="Outros países"] option')).toHaveText([/América Latina/]);
+  await page.selectOption('#sheet-in', 'LAT');
+  await evidence(page, 'america-latina');
+  await act(page, 'sheetOk').click();
+  expect((await saved(page)).place).toBe('LAT');
+  await act(page, 'goGuide').click();
+  await expect(page.locator('.pocket-group').first()).toContainText('Na América Latina');
+  await page.locator('.pocket-item').first().click();
+  expect((await falas(page)).at(-1)).toEqual({ t: 'el bus', l: 'es-US' });
+  const dialogos = await page.evaluate(() => JSON.stringify(window.CAMINO_COURSE.data.levels));
+  expect(dialogos).toContain('Son cinco dólares.');
+  expect(dialogos).not.toContain('euros');
+});

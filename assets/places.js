@@ -8,6 +8,10 @@
   var p = function (id, flag, name, on, lang, coin, cafe, taxi, words) {
     return { id: id, flag: flag, name: name, on: on, langs: [lang].concat(LATAM), coin: coin, cafe: cafe, taxi: taxi, words: words };
   };
+  // Quem vai para um país fora da lista: espanhol neutro. A voz é a mexicana porque nem todo celular entende "es-419".
+  var latam = p('LAT', '🌎', 'América Latina', 'Na América Latina', 'es-MX', ['dólares', 'dólares'], ['dos dólares', 'dois dólares'], ['cinco dólares', 'cinco dólares'], [
+    { es: 'el bus', pt: 'o ônibus' }, { es: 'el baño', pt: 'o banheiro' }, { es: 'la cuenta', pt: 'a conta' }, { es: 'el jugo', pt: 'o suco' }, { es: 'el celular', pt: 'o celular' }]);
+  latam.group = 'Outros países';
   window.CAMINO_PLACES = {
     fallback: LATAM.concat(['es-ES']),
     home: 'ES', // país em que os diálogos foram escritos
@@ -32,6 +36,7 @@
         { es: 'el micro', pt: 'o ônibus' }, { es: '¡Qué chévere!', pt: 'Que legal!' }, { es: 'al toque', pt: 'rapidinho' }, { es: 'la palta', pt: 'o abacate' }, { es: 'el choclo', pt: 'o milho' }]),
       p('UY', '🇺🇾', 'Uruguai', 'No Uruguai', 'es-UY', ['pesos', 'pesos'], ['ciento ochenta pesos', 'cento e oitenta pesos'], ['cuatrocientos pesos', 'quatrocentos pesos'], [
         { es: 'el ómnibus', pt: 'o ônibus' }, { es: '¡Bárbaro!', pt: 'Ótimo, combinado' }, { es: 'Ta', pt: 'Tá bom' }, { es: '¿Vos de dónde sos?', pt: 'De onde você é? (usam “vos”)' }]),
+      latam,
     ],
   };
 })();

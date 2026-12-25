@@ -21,6 +21,7 @@ Todos já estão na `main`.
 | 12 | Revisão final: celular pequeno e migração | [#52](https://github.com/chicomcastro/el-camino/pull/52) |
 | 13 | Curso de inglês completo | [#53](https://github.com/chicomcastro/el-camino/pull/53) |
 | 14 | Mais destinos em inglês | [#54](https://github.com/chicomcastro/el-camino/pull/54) |
+| 15 | "Outros países" no espanhol | [#55](https://github.com/chicomcastro/el-camino/pull/55) |
 
 ## Falta validar
 
