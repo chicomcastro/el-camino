@@ -19,3 +19,4 @@ Uma decisão que muda não é apagada: ganha uma ADR nova que a substitui.
 | [0012](0012-turma-sem-servidor.md) | Cópia e turma funcionam sem servidor |
 | [0013](0013-dois-cursos-no-mesmo-app.md) | Dois cursos no mesmo app |
 | [0014](0014-destinos-por-continente.md) | "Outro país" por continente |
+| [0015](0015-progresso-entre-abas.md) | O progresso não se perde entre abas nem ao fechar |

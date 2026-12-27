@@ -22,10 +22,13 @@ Todos já estão na `main`.
 | 13 | Curso de inglês completo | [#53](https://github.com/chicomcastro/el-camino/pull/53) |
 | 14 | Mais destinos em inglês | [#54](https://github.com/chicomcastro/el-camino/pull/54) |
 | 15 | "Outros países" no espanhol | [#55](https://github.com/chicomcastro/el-camino/pull/55) |
+| 16 | Progresso não se perde entre abas nem ao fechar | [#56](https://github.com/chicomcastro/el-camino/pull/56) |
 
 ## Falta validar
 
-Dependem de gente ou de aparelho real.
+- [ ] **Relato de 26/12, progresso perdido no inglês:** confirmar com a usuária por onde ela entrou (aba, ícone do app ou link do WhatsApp).
+
+Os demais dependem de gente ou de aparelho real.
 
 - [ ] **Revisão nativa** do espanhol novo: alternativas dos diálogos, situações, testemunho e palavras dos países.
 - [ ] **Revisão nativa do inglês**, já publicado: comece pelos diálogos de "Acolher quem sofre" e pelas situações.

@@ -44,6 +44,23 @@
   function withShared(target, from) {
     var out = Object.assign({}, target);
     SHARED.forEach(function (f) { if (from[f] !== undefined) out[f] = from[f]; });
+    ['totalXp', 'bestStreak'].forEach(function (f) { if (target[f] > from[f]) out[f] = target[f]; }); // só crescem
+    return out;
+  }
+
+  // Duas abas gravaram o mesmo curso: fica o maior avanço, e nada treinado se perde.
+  function mergeSaved(mine, theirs) {
+    var out = Object.assign({}, mine), late = function (a, b) { return (a || '') >= (b || '') ? a : b; };
+    if (!theirs || typeof theirs !== 'object') return out;
+    ['progress', 'totalXp', 'bestStreak'].forEach(function (f) { out[f] = Math.max(mine[f] || 0, theirs[f] || 0); });
+    if ((theirs.progress || 0) > (mine.progress || 0)) out.session = theirs.session || null;
+    if ((theirs.goalMetDate || '') > (mine.goalMetDate || '')) { out.goalMetDate = theirs.goalMetDate; out.streak = theirs.streak; }
+    if (mine.xpTodayDate === theirs.xpTodayDate) out.xpToday = Math.max(mine.xpToday || 0, theirs.xpToday || 0);
+    out.dailyDoneDate = late(mine.dailyDoneDate, theirs.dailyDoneDate) || null;
+    out.lastActive = late(mine.lastActive, theirs.lastActive) || null;
+    ['sitDone', 'srs', 'group'].forEach(function (f) { out[f] = Object.assign({}, theirs[f], mine[f]); });
+    ['uid', 'story', 'place', 'trip'].forEach(function (f) { out[f] = mine[f] || theirs[f] || null; });
+    if (!mine.onboarded && theirs.onboarded) ['onboarded', 'name', 'dailyGoalXp', 'gems', 'hearts', 'heartsTs'].forEach(function (f) { out[f] = theirs[f]; });
     return out;
   }
 
@@ -142,7 +159,7 @@
       langs: (Array.isArray(d.langs) ? d.langs : []).filter(function (l) { return l === 'es' || l === 'en'; }) };
   }
 
-  var api = { withShared: withShared, norm: norm, evaluate: evaluate, pack: pack, unpackAll: unpackAll, cleanBackup: cleanBackup, cleanMember: cleanMember, dayStr: dayStr, addDays: addDays, daysBetween: daysBetween, streakNow: streakNow, regen: regen };
+  var api = { withShared: withShared, mergeSaved: mergeSaved, norm: norm, evaluate: evaluate, pack: pack, unpackAll: unpackAll, cleanBackup: cleanBackup, cleanMember: cleanMember, dayStr: dayStr, addDays: addDays, daysBetween: daysBetween, streakNow: streakNow, regen: regen };
   root.CAMINO_CORE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
