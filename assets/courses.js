@@ -26,7 +26,11 @@
     },
   };
   var chosen = null;
-  try { chosen = localStorage.getItem('camino.course'); } catch (e) {}
+  try {
+    chosen = localStorage.getItem('camino.course');
+    // Escolha perdida, mas só há progresso em inglês: abre nele, e não num espanhol vazio.
+    if (!chosen && localStorage.getItem('camino.en.v1') && !localStorage.getItem('camino.v1')) chosen = 'en';
+  } catch (e) {}
   W.CAMINO_COURSE = W.CAMINO_COURSES[chosen === 'en' ? 'en' : 'es'];
   W.CAMINO_COURSE_CHOSEN = !!chosen; // já escolheu? (o onboarding não pergunta de novo)
 })();

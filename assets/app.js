@@ -109,9 +109,12 @@
     };
   }
 
+  var lastRaw = null; // o que esta aba leu ou gravou por último: se mudou, outra aba gravou (ADR 0015)
+  function rawState() { try { return localStorage.getItem(STORE_KEY); } catch (e) { return null; } }
   function load() {
     var saved = {};
-    try { saved = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) {}
+    lastRaw = rawState();
+    try { saved = JSON.parse(lastRaw) || {}; } catch (e) {}
     var s = Object.assign(defaults(), saved);
     // Migração: quem já usava o app antes do onboarding não deve revê-lo.
     if (saved.onboarded === undefined && (saved.name !== undefined || saved.progress)) {
@@ -132,8 +135,20 @@
     };
   }
   function persist() {
-    var p = snapshot();
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(p)); } catch (e) {}
+    var raw = rawState();
+    if (raw && raw !== lastRaw) { // outra aba avançou: junta, nunca passa por cima
+      try { Object.assign(S, CORE.mergeSaved(snapshot(), JSON.parse(raw))); } catch (e) {}
+    }
+    var next = JSON.stringify(snapshot());
+    try { localStorage.setItem(STORE_KEY, next); lastRaw = next; } catch (e) { warnNoStore(); }
+  }
+  var warned = false;
+  function warnNoStore() {
+    if (warned) return;
+    warned = true;
+    setTimeout(function () {
+      ask({ title: 'Seu progresso não está sendo guardado', text: 'Este navegador bloqueou o espaço do Camino. Abra no Chrome ou no Safari, fora da aba anônima.', ok: 'ENTENDI', then: function () {} });
+    }, 0);
   }
 
   // Regenera vidas com base no tempo decorrido.
@@ -1991,7 +2006,9 @@
         }
       }
       SFX.win();
-      set({ screen: 'complete', gainedXp: gained, gainedGems: gems });
+      Object.assign(S, { screen: 'complete', gainedXp: gained, gainedGems: gems });
+      settle(); // guarda antes da comemoração: fechar o app aqui não perde nada
+      set({});
     } else {
       initEx(S.exIndex + 1);
     }
@@ -2029,69 +2046,37 @@
     S.hearts = Math.min(HEARTS_MAX, S.hearts + PRACTICE_HEARTS);
     return ' +' + (S.hearts - before) + ' ❤️';
   }
-  function finishLesson() {
-    var completedLevel = -1;
-    var won = !heartsAtStake() ? rewardHearts() : '';
-    if (S.training) {
-      awardXp(S.gainedXp, S.gainedGems);
-      creditGoalIfMet();
-      S.training = false; S.guideTab = 'story';
-      set({ screen: 'guide' });
-      return;
-    }
-    if (S.sit) {
-      awardXp(S.gainedXp, S.gainedGems);
-      creditGoalIfMet();
-      S.sitDone[S.sit] = todayStr();
-      S.sit = null;
-      set({ screen: 'situations' });
-      setTimeout(function () { toast('Situação treinada! +' + S.gainedXp + ' XP' + won); }, 350);
-      return;
-    }
-    if (S.daily) {
-      // desafio diário: recompensa, marca o dia, sem mexer no progresso
-      awardXp(S.gainedXp, S.gainedGems);
-      S.dailyDoneDate = todayStr();
-      creditGoalIfMet();
-      S.daily = false;
-      set({ screen: 'home', homeLevel: null });
-      setTimeout(function () { toast(svg(IC.flame, 16, '#FFB259') + 'Desafio do dia concluído! +' + S.gainedGems + ' 💎' + won); }, 350);
-      return;
-    }
-    if (S.review) {
-      // revisão espaçada: recompensa leve, sem mexer no progresso
-      awardXp(S.gainedXp, S.gainedGems);
-      creditGoalIfMet();
-      S.review = false;
-      set({ screen: 'home', homeLevel: null });
-      setTimeout(function () { toast(svg(IC.checkC, 16, '#1AC136') + 'Revisão concluída!' + (won || ' 🧠')); }, 350);
-      return;
-    }
-    if (S.replay) {
-      // refazer lição concluída: XP reduzido, sem mexer no progresso
-      awardXp(S.gainedXp, S.gainedGems);
-      creditGoalIfMet();
-      S.replay = false;
-      set({ screen: 'home', homeLevel: null });
-      setTimeout(function () { toast(svg(IC.checkC, 16, '#1AC136') + 'Lição revisada! +' + S.gainedXp + ' XP' + won); }, 350);
-      return;
-    }
-    // conclui a lição em curso, se ainda não estava concluída
-    if (S.cur === S.progress) {
+  // Credita a sessão assim que ela termina. O botão da comemoração só muda de tela.
+  function settle() {
+    S.won = !heartsAtStake() ? rewardHearts() : '';
+    S.doneLevel = -1;
+    if (S.sit) S.sitDone[S.sit] = todayStr();
+    else if (S.daily) S.dailyDoneDate = todayStr();
+    else if (!S.training && !S.review && !S.replay && S.cur === S.progress) {
       var node = TRAIL[S.cur];
       S.progress = Math.min(TOTAL_LESSONS, S.progress + 1);
       S.session = null;
-      if (node && S.progress >= LEVEL_BOUNDS[node.levelIdx].end) completedLevel = node.levelIdx;
+      if (S.progress >= LEVEL_BOUNDS[node.levelIdx].end) S.doneLevel = node.levelIdx;
     }
     awardXp(S.gainedXp, S.gainedGems);
     creditGoalIfMet();
+    keepStorage();
+  }
+  // Pede ao navegador que não apague os dados do Camino quando faltar espaço.
+  function keepStorage() {
+    try { if (navigator.storage && navigator.storage.persist && !/Firefox/.test(navigator.userAgent)) navigator.storage.persist().catch(function () {}); } catch (e) {}
+  }
+  function finishLesson() {
+    if (S.screen !== 'complete') return;
+    var say = function (html) { setTimeout(function () { toast(html); }, 350); };
+    var home = { screen: 'home', homeLevel: null };
+    if (S.training) { S.training = false; S.guideTab = 'story'; set({ screen: 'guide' }); return; }
+    if (S.sit) { S.sit = null; set({ screen: 'situations' }); say('Situação treinada! +' + S.gainedXp + ' XP' + S.won); return; }
+    if (S.daily) { S.daily = false; set(home); say(svg(IC.flame, 16, '#FFB259') + 'Desafio do dia concluído! +' + S.gainedGems + ' 💎' + S.won); return; }
+    if (S.review) { S.review = false; set(home); say(svg(IC.checkC, 16, '#1AC136') + 'Revisão concluída!' + (S.won || ' 🧠')); return; }
+    if (S.replay) { S.replay = false; set(home); say(svg(IC.checkC, 16, '#1AC136') + 'Lição revisada! +' + S.gainedXp + ' XP' + S.won); return; }
     S.homeLevel = null;
-    if (completedLevel >= 0) {
-      SFX.levelup();
-      set({ screen: 'levelup', levelUpIdx: completedLevel });
-    } else {
-      set({ screen: 'home' });
-    }
+    if (S.doneLevel >= 0) { SFX.levelup(); set({ screen: 'levelup', levelUpIdx: S.doneLevel }); } else set({ screen: 'home' });
   }
 
   // ===========================================================
@@ -2336,7 +2321,25 @@
     }
   }
   setInterval(tickHearts, 15000);
-  document.addEventListener('visibilitychange', tickHearts);
+  // Outra aba (ou o app instalado) gravou: esta passa a usar o que está guardado.
+  var BUSY = ['lesson', 'teach', 'complete', 'levelup', 'lives'];
+  function syncTabs() {
+    if (document.hidden) return;
+    var busy = BUSY.indexOf(S.screen) >= 0, course = null, raw = rawState();
+    try { course = localStorage.getItem('camino.course'); } catch (e) { return; }
+    if (!busy && course && course !== COURSE.id) { location.reload(); return; }
+    if (raw === lastRaw) return;
+    if (!raw) { if (!busy) location.reload(); return; } // progresso reiniciado em outra aba
+    Object.assign(S, load());
+    regenHearts();
+    localizeDialogs();
+    if (S.screen === 'onboarding' && S.onboarded) S.screen = 'home';
+    if (!busy) render();
+  }
+  window.addEventListener('storage', syncTabs);
+  window.addEventListener('pageshow', syncTabs);
+  window.addEventListener('focus', syncTabs);
+  document.addEventListener('visibilitychange', function () { syncTabs(); tickHearts(); });
 
   // pré-carrega vozes
   try {

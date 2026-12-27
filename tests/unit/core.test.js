@@ -60,4 +60,15 @@ test('fala: contração, número e moeda contam como a frase escrita', () => {
 test('ao trocar de curso, vai o que é do aluno e fica o que é do curso', () => {
   const s = C.withShared({ progress: 5, srs: { a: 1 }, streak: 1 }, { progress: 22, srs: {}, streak: 9, name: 'Ana', place: 'PE' });
   assert.deepEqual(s, { progress: 5, srs: { a: 1 }, streak: 9, name: 'Ana' });
+  assert.equal(C.withShared({ totalXp: 700 }, { totalXp: 40 }).totalXp, 700);
+});
+
+test('juntar duas abas fica com o maior avanço e não perde treino', () => {
+  const a = { progress: 1, totalXp: 40, bestStreak: 2, streak: 2, goalMetDate: '2026-12-25', session: { id: 'x' }, sitDone: { a: '2026-12-20' }, srs: {}, group: {}, place: 'US', onboarded: true };
+  const b = { progress: 4, totalXp: 200, bestStreak: 3, streak: 3, goalMetDate: '2026-12-26', session: null, sitDone: { b: '2026-12-26' }, srs: { 'l#1': { box: 1, due: 5 } }, group: {}, place: null, onboarded: true };
+  for (const m of [C.mergeSaved(a, b), C.mergeSaved(b, a)]) {
+    assert.equal(m.progress, 4); assert.equal(m.totalXp, 200); assert.equal(m.streak, 3); assert.equal(m.session, null); assert.equal(m.place, 'US');
+    assert.deepEqual(Object.keys(m.sitDone).sort(), ['a', 'b']); assert.ok(m.srs['l#1']);
+  }
+  assert.deepEqual(C.mergeSaved(a, null), a);
 });
